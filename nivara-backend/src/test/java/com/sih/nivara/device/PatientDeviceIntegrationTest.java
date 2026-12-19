@@ -27,6 +27,46 @@ class PatientDeviceIntegrationTest extends EmbeddedPostgresIntegrationTest {
 
     @Autowired
     JdbcTemplate jdbc;
+    @Autowired
+    com.sih.nivara.service.ReminderService reminders;
+
+    @Test
+    void schedulingEscalatesOnlyOnceAndExcludesRevokedPushDevices() {
+        String owner = caregiverToken("Scheduler owner");
+        String patient = createPatient(owner, "Scheduled patient");
+        UUID patientId = UUID.fromString(patient);
+        String path = "/api/patients/" + patient;
+        String device = text(pair(text(pairingCode(owner, patient), "pairingCode")), "deviceUuid");
+        // Keep local time near noon, independent of the host and midnight boundaries.
+        int offset = 12 - java.time.Instant.now().atZone(java.time.ZoneOffset.UTC).getHour();
+        jdbc.update("update patients set timezone=? where uuid=?",
+                java.time.ZoneOffset.ofHours(offset).getId(), patientId);
+        expect(201,"POST",path+"/reminders",owner,
+                """
+                {"category":"HYDRATION","title":"Water","scheduledTime":"18:00","escalateAfterMissed":1}
+                """);
+        String id = text(expect(200,"GET",path+"/daily-care",owner,null).body().get(0),"uuid");
+        jdbc.update("update reminder_occurrences set scheduled_at=now()-interval '1 minute' where uuid=?",UUID.fromString(id));
+        jdbc.update("""
+                insert into browser_push(account_id,device_uuid,endpoint,created_at)
+                select p.user_account_id,d.uuid,'https://fcm.googleapis.com/demo/' || d.uuid,now()-interval '1 minute'
+                from patients p join patient_devices d on p.id=d.patient_id where d.uuid=?
+                """,UUID.fromString(device));
+        new com.sih.nivara.service.ReminderScheduler(reminders,jdbc.getDataSource()).run();
+        String pending = "select count(*) from pending_push where endpoint=?";
+        String endpoint = "https://fcm.googleapis.com/demo/" + device;
+        assertEquals(1, jdbc.queryForObject(pending,Integer.class,endpoint));
+        expect(204,"DELETE",path+"/devices/"+device,owner,null);
+        assertEquals(0, jdbc.queryForObject(pending,Integer.class,endpoint));
+        jdbc.update("update reminder_occurrences set notified_at=now()-interval '1 hour' where uuid=?",UUID.fromString(id));
+        var scheduler = new com.sih.nivara.service.ReminderScheduler(reminders,jdbc.getDataSource());
+        scheduler.run();
+        scheduler.run();
+        var alerts = expect(200,"GET",path+"/alerts",owner,null).body();
+        assertEquals(1,alerts.size());
+        assertEquals("MEDIUM",text(alerts.get(0),"severity"));
+    }
+
 
     @Autowired
     JwtTokenService jwtTokenService;
@@ -51,6 +91,87 @@ class PatientDeviceIntegrationTest extends EmbeddedPostgresIntegrationTest {
 
     private JsonNode devices(String caregiverToken, String patientUuid) {
         return expect(200, "GET", "/api/patients/" + patientUuid + "/devices", caregiverToken, null).body();
+    }
+
+    @Test
+    void dailyCareIsScopedAndAnswersAreReplaySafe() throws Exception {
+        String owner = caregiverToken("Demo Owner");
+        String patient = createPatient(owner, "Patient One");
+        String other = createPatient(owner, "Patient Two");
+        String token = accessToken(pair(text(pairingCode(owner, patient), "pairingCode")));
+        String stranger = accessToken(pair(text(pairingCode(owner, other), "pairingCode")));
+        String base = "/api/patients/" + patient;
+        String care = "/api/me/daily-care";
+        expect(403, "GET", care, owner, null);
+        expect(403, "GET", base + "/daily-care", token, null);
+        jdbc.update("update patients set timezone = ? where uuid = ?",
+                java.time.Instant.now().atZone(java.time.ZoneOffset.UTC).getHour() < 12
+                        ? "Etc/GMT+12" : "Pacific/Kiritimati", UUID.fromString(patient));
+        expect(201, "POST", base + "/reminders", owner,
+                """
+                {"category":"HYDRATION","title":"Water","scheduledTime":"23:59:59"}
+                """);
+        var rows = expect(200, "GET", care, token, null).body();
+        assertEquals(1, rows.size());
+        String id = text(rows.get(0), "uuid");
+        String path = care + "/" + id + "/respond";
+        String done = "{\"responseType\":\"TAKEN\"}";
+        expect(404, "POST", path, stranger, done);
+        expect(409, "POST", path, token, done);
+        jdbc.update("update reminder_occurrences set scheduled_at = now() - interval '1 minute' where uuid = ?",
+                UUID.fromString(id));
+        jdbc.update("""
+                insert into browser_push(account_id,device_uuid,endpoint,created_at)
+                select p.user_account_id,d.uuid,'https://fcm.googleapis.com/demo/' || d.uuid,now()-interval '1 minute'
+                from patients p join patient_devices d on p.id=d.patient_id where p.uuid=?
+                """, UUID.fromString(patient));
+        jdbc.update("update reminder_occurrences set nudge_count=1, notified_at=now(),response_status='SENT' where uuid=?",
+                UUID.fromString(id));
+        String pending = "select count(*) from pending_push e join patient_devices d on e.endpoint like '%' || d.uuid "
+                + "join patients p on d.patient_id=p.id where p.uuid=?";
+        assertEquals(1,jdbc.queryForObject(pending,Integer.class,UUID.fromString(patient)));
+        var generator = java.security.KeyPairGenerator.getInstance("EC");
+        generator.initialize(new java.security.spec.ECGenParameterSpec("secp256r1"));
+        var pair = generator.generateKeyPair();
+        var delivered = new java.util.ArrayList<java.net.http.HttpRequest>();
+        var worker = new com.sih.nivara.service.BrowserPushWorker(jdbc, "test-key",
+                java.util.Base64.getEncoder().encodeToString(pair.getPrivate().getEncoded()), "mailto:demo@example.invalid") {
+            @Override
+            protected int send(java.net.http.HttpRequest request) {
+                delivered.add(request);
+                return 201;
+            }
+        };
+        worker.deliver();
+        worker.deliver();
+        assertEquals(1, delivered.size());
+        assertEquals(0, delivered.getFirst().bodyPublisher().orElseThrow().contentLength());
+        assertTrue(delivered.getFirst().headers().firstValue("Authorization").orElseThrow().startsWith("vapid t="));
+        jdbc.update("""
+                insert into browser_push(account_id,endpoint,created_at)
+                select caregiver_user_id,'https://fcm.googleapis.com/demo/owner/' || p.uuid,now()-interval '1 minute'
+                from patient_caregivers c join patients p on p.id=c.patient_id where p.uuid=?
+                """,UUID.fromString(patient));
+        assertEquals(0,jdbc.queryForObject(pending,Integer.class,UUID.fromString(patient)));
+        String later = "{\"responseType\":\"REMIND_LATER\"}";
+        var first = expect(200, "POST", path, token, later).body();
+        assertEquals(first, expect(200, "POST", path, token, later).body());
+        String help = "{\"responseType\":\"NEED_HELP\"}";
+        expect(200, "POST", path, token, help);
+        expect(200, "POST", path, token, help);
+        var alerts = expect(200, "GET", base + "/alerts", owner, null).body();
+        worker.deliver();
+        worker.deliver();
+        assertEquals(2, delivered.size());
+        assertTrue(delivered.getLast().uri().getPath().endsWith("/owner/" + patient));
+        assertEquals(1, alerts.size());
+        assertEquals("HIGH", text(alerts.get(0), "severity"));
+        expect(200, "PUT", "/api/alerts/" + text(alerts.get(0), "uuid") + "/resolve", owner, null);
+        expect(200, "POST", path, token, done);
+        expect(200, "POST", path, token, done);
+        assertEquals(1, expect(200, "GET", base + "/dashboard", owner, null).body()
+                .get("reminderSummary").get("completedToday").asInt());
+        assertEquals("COMPLETED", text(expect(200, "GET", base + "/daily-care", owner, null).body().get(0), "responseStatus"));
     }
 
     @Test
@@ -255,6 +376,15 @@ class PatientDeviceIntegrationTest extends EmbeddedPostgresIntegrationTest {
         expect(403, "POST", "/api/patients/" + patient + "/devices/pairing-code", viewer, "{}");
         expect(200, "GET", "/api/patients/" + patient + "/devices", viewer, null);
         expect(403, "DELETE", devicePath, viewer, null);
+
+        String team = "/api/patients/" + patient + "/caregivers/";
+        String ownerId = text(expect(200,"GET","/api/auth/me",owner,null).body(),"uuid");
+        String change = """
+                {"accessLevel":"EDITOR","relationship":"SON","primary":true,"receivesAlerts":true}
+                """;
+        expect(200,"PUT",team + text(viewerLogin.get("account"),"uuid"),owner,change);
+        expect(409,"DELETE",team + ownerId,owner,null);
+        expect(409,"PUT",team + ownerId,owner,change.replace("\"primary\":true","\"primary\":false"));
 
         // A device can only be revoked under its own patient
         String strangersPatient = createPatient(stranger, "Strangers Patient");

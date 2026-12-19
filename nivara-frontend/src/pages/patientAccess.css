@@ -1,0 +1,134 @@
+:root[data-patient-size="Large"] {font-size:125%}
+:root[data-patient-size="Extra large"] {font-size:150%}
+html[data-patient-theme] {
+  --paper:#faf3e6; --surface:#fffaf1; --ink:#213b2b; --edge:#967e59;
+  --action:#1f4d3a; --on-action:#fff; --mark:#f4dfb5; --ring:#a04619;
+}
+html[data-patient-theme="Dark"] {
+  color-scheme:dark;
+  --paper:#10251f; --surface:#203d33; --ink:#fff6e6; --edge:#acc7ae;
+  --action:#c6e9d1; --on-action:#112d21; --mark:#544528; --ring:#ffce72;
+}
+html[data-patient-theme="High contrast"] {
+  color-scheme:dark;
+  --paper:#000; --surface:#000; --ink:#fff; --edge:#fff;
+  --action:#ffeb55; --on-action:#000; --mark:#253826; --ring:#0ff;
+}
+html[data-patient-theme] body, html[data-patient-theme] #root {
+  background:var(--paper);color:var(--ink);min-height:100svh;
+}
+html[data-patient-theme] .device-home {
+  line-height:1.45;scroll-padding-bottom:9rem;
+  padding-bottom:calc(10rem + env(safe-area-inset-bottom));
+}
+.device-home .patient-tools,.language-picker,.device-home .patient-prefs label,
+.device-home .mood-check>div,.device-home .round-actions,.device-home .screen-title button,
+.device-home .patient-prefs button,.device-home .care-contact,.device-home .home-pick {
+  display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;
+}
+.device-home .patient-tools {justify-content:space-between;margin-bottom:1rem}
+.device-home .patient-tools .settings-link,.device-home .patient-tools select {
+  float:none;width:auto;height:auto;display:flex;align-items:center;gap:.4rem;
+  background:#fffaf1;color:#183c29;border-radius:12px;padding:.55rem .7rem;font-size:1rem;
+}
+.device-home .language-picker {font-size:1rem;color:inherit;font-weight:650}
+html[data-patient-theme] .today-banner h1 {max-width:none;line-height:1.28;font-size:clamp(1.6rem,6vw,2.25rem)}
+.device-home .today-banner small {display:block;margin-top:.4rem;font-size:.95rem}
+.device-home .mood-check {margin:1rem 0}
+.device-home .mood-check h2,.device-home .plan-period h2 {margin:0 0 .6rem;font-size:1.35rem}
+.device-home .mood-check button,.device-home .patient-prefs button,.device-home .round-actions button {
+  flex:1 1 5rem;display:flex;align-items:center;justify-content:center;gap:.35rem;
+  background:var(--surface);border:1px solid var(--edge);color:var(--ink);border-radius:14px;padding:.6rem;
+}
+.device-home .mood-check button {flex-direction:column}
+.device-home .patient-prefs {display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;margin-bottom:1rem}
+.device-home .patient-prefs>* {min-width:0}
+.device-home .patient-prefs select,.device-home .language-picker select {min-width:0;max-width:100%;text-overflow:ellipsis}
+.device-home .patient-prefs fieldset button {min-width:0;flex-basis:7rem}
+.device-home .patient-prefs label {font-size:1.08rem}
+.device-home .patient-prefs input[type=checkbox] {flex-shrink:0}
+.device-home .patient-prefs fieldset {display:flex;flex-wrap:wrap;gap:.5rem;border:none;padding:0;margin:0;min-width:0}
+.device-home .patient-prefs legend {margin-bottom:.5rem;font-weight:700}
+.device-home .patient-prefs label {min-height:52px;justify-content:space-between}
+.device-home .patient-prefs input[type=checkbox] {width:1.6rem;height:1.6rem;min-height:0;margin:0;accent-color:var(--action)}
+.patient-prefs select {max-width:100%;font-size:1rem;border-radius:10px;padding:.5rem}
+.device-home .care-contact,.device-home .home-pick {
+  width:100%;padding:.85rem;justify-content:center;border-radius:15px;font-weight:650;
+  background:var(--surface);color:var(--ink);border:1px solid var(--edge);
+}
+.device-home .home-pick {text-align:left;justify-content:space-between}
+.home-pick span {flex:1;min-width:5rem}
+.home-pick small {display:block;font-size:.95rem;font-weight:500}
+.device-home .patient-nav[data-simple=true] {grid-template-columns:repeat(3,minmax(0,1fr))}
+html[data-patient-theme] .patient-nav button {font-size:1rem;line-height:1.35;overflow-wrap:anywhere;height:auto}
+html[data-patient-theme] .device-home :is(button,select,a) {min-height:48px;white-space:normal;line-height:1.4;height:auto;overflow-wrap:anywhere}
+html[data-patient-theme] .device-home button {cursor:pointer;scroll-margin-block:1rem 10rem}
+html[data-patient-theme] .device-home :focus-visible {outline:4px solid var(--ring);outline-offset:3px}
+html[data-patient-theme] .device-home .patient-nav button:focus-visible {outline-offset:-5px;outline-color:#ffdf89}
+html[data-patient-theme] .device-home :is(.mood-check,.patient-prefs) button[aria-pressed=true],
+html[data-patient-theme] .device-home .home-pick {background:var(--action);color:var(--on-action)}
+html[data-patient-theme] .device-home :is(.mood-check,.patient-prefs) button[aria-pressed=true] {box-shadow:inset 0 0 0 3px var(--action),inset 0 0 0 5px var(--on-action)}
+html[data-patient-theme="High contrast"] .today-banner:after {display:none}
+html[data-patient-theme] .device-home .care-contact,html[data-patient-theme] .device-home .home-pick {font-size:1.1rem}
+html[data-patient-theme] .device-home .patient-tools :is(select,button) {min-width:0;max-width:100%;flex-wrap:wrap}
+.device-home .patient-tools svg {flex:none}
+.device-home .mood-check>div {align-items:stretch}
+.device-home .patient-prefs select {width:100%}
+.device-home .patient-prefs .language-picker select {width:auto}
+html[data-patient-theme] .device-home :is(.patient-prefs,.mood-check) button {font-size:1rem}
+html[data-patient-theme] .device-home .play-body[hidden] {display:none}
+.device-home .round-actions {justify-content:space-between}
+.device-home .round-actions button {width:auto}
+html[data-patient-theme] .device-home .game-notice {position:static;transform:none;width:100%;margin-bottom:.5rem}
+html[data-patient-theme] .device-home :is(.album-tabs,.mood-list) {grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr))}
+html[data-patient-theme]:not([data-patient-theme="Light"]) .device-home :is(h1,h2,h3,p,label,legend,time,small,strong,svg,.subtitle) {color:inherit}
+html[data-patient-theme]:not([data-patient-theme="Light"]) .device-home :is(button,.card,select,input,textarea,.today-banner,.plan-row,.patient-nav,.scene-tray,.game-notice,.clue,.ready-level strong,.scene-tray span) {
+  background:var(--surface);color:var(--ink);border:1px solid var(--edge);box-shadow:none;
+}
+html[data-patient-theme]:not([data-patient-theme="Light"]) .device-home :is(.activity.due,.plan-row.checked,.activity.finished,.game-answer.found,.game-grid svg) {background:var(--mark);color:var(--ink)}
+html[data-patient-theme]:not([data-patient-theme="Light"]) .device-home :is(button[aria-pressed=true],button[aria-current],.home-pick,.btn-primary,button.suggest,.album-tabs button[aria-pressed=true]) {
+  background:var(--action);color:var(--on-action)
+}
+html[data-patient-theme] .device-home .patient-nav button {padding:.4rem .1rem}
+html[data-patient-theme] .device-home .play-body .guided {outline:4px solid var(--ring)}
+@media(max-width:36rem) {
+  html[data-patient-theme] .device-home .patient-nav button {font-size:.875rem}
+  .device-home .round-head {flex-wrap:wrap}
+  .device-home .plan-row {flex-wrap:wrap}
+  .device-home .patient-tools label {flex:1 1 10rem}
+  .device-home .patient-tools {align-items:flex-end}
+  .device-home .screen-title {flex-wrap:wrap}
+  .device-home .screen-title h1 {font-size:1.55rem}
+}
+@media(max-width:480px) {
+  html[data-patient-size="Extra large"] .device-home :is(.home-grid,.album,.play-body .options) {grid-template-columns:1fr}
+  html[data-patient-size="Extra large"] .device-home .patient-nav button {font-size:.8rem}
+  html[data-patient-size="Extra large"] .device-home .patient-nav[data-simple=false],
+  html[data-patient-size="Large"] .device-home .patient-nav[data-simple=false],
+  html:not(:lang(en))[data-patient-theme] .device-home .patient-nav[data-simple=false] {
+    display:flex;flex-wrap:wrap;justify-content:center;
+  }
+  html[data-patient-theme] .device-home .patient-nav[data-simple=false] button {flex:1 1 31%;min-width:0;flex-wrap:wrap;gap:4px}
+  html[data-patient-theme] .device-home .patient-nav button {min-height:54px}
+  .device-home .play-body button.ready-level {flex-wrap:wrap}
+  .device-home .play-body .round-head {gap:4px}
+  html[data-patient-theme] .device-home .patient-nav svg {width:21px;height:21px}
+  html[data-patient-theme] .device-home .today-banner {padding:16px}
+  html[data-patient-theme] .device-home .patient-tools .language-picker {min-width:0}
+  html[data-patient-theme] .device-home .game-grid button {flex-wrap:wrap}
+  html[data-patient-theme] .device-home .game-grid button span {flex:1 1 6rem}
+}
+@media(max-width:370px) {
+  html[data-patient-theme] .device-home .patient-nav[data-simple=false] {display:flex;flex-wrap:wrap}
+}
+html[data-reduce-motion=true] .device-home *,html[data-reduce-motion=true] {animation:none!important;transition:none!important;scroll-behavior:auto!important}
+@media(min-width:900px){
+  html[data-patient-theme] .device-home[data-home=true] {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:66rem;gap:1.25rem;
+  }
+  .device-home[data-home=true] > :is(header,p,.game-rest,.btn) {grid-column:1/-1;margin:0}
+  .device-home[data-home=true] .home-grid {margin:0;align-self:start}
+  .device-home[data-home=true] .home-grid button {min-height:8rem}
+  .device-home[data-home=true] .patient-nav {width:min(100%,63rem)}
+}
+@media(prefers-reduced-motion:reduce){.device-home *{animation:none!important;transition:none!important}}

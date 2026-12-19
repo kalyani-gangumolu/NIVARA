@@ -1,6 +1,8 @@
+import { Brand } from "../components/Brand";
+import { ArrowRight, UserRound, HeartHandshake, Mail, LockKeyhole } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { useAuth } from "../auth/AuthContext";
-import { ApiError } from "../api/client";
+import { useAuth } from "../auth/useAuth";
+import { ApiError, errorMessage } from "../api/client";
 
 export function LoginPage() {
   const { login, register } = useAuth();
@@ -29,7 +31,7 @@ export function LoginPage() {
       } else if (err instanceof ApiError && err.status === 0) {
         setError("Could not reach the NIVARA server. Check your connection.");
       } else {
-        setError("Something went wrong. Please try again.");
+        setError(errorMessage(err, "Something went wrong. Please try again."));
       }
     } finally {
       setBusy(false);
@@ -37,13 +39,22 @@ export function LoginPage() {
   }
 
   return (
-    <div className="center-screen">
+    <main className="welcome">
+      <section className="welcome-art">
+        <Brand />
+        <p>A familiar space for memories,<br />mental engagement and daily care.</p>
+        <img src="/veranda.png" alt="" />
+      </section>
       <form className="card auth-card" onSubmit={handleSubmit}>
-        <h1 className="greeting" style={{ fontSize: "var(--font-size-xl)" }}>
-          {mode === "login" ? "Welcome back" : "Create your caregiver account"}
+        <nav className="role-picker" aria-label="Choose login">
+          <a href="/" aria-current="page"><HeartHandshake />Caregiver login</a>
+          <a href="/me"><UserRound />Patient login</a>
+        </nav>
+        <h1 className="greeting">
+          {mode === "login" ? "Welcome back" : "Create account"}
         </h1>
         <p className="subtitle" style={{ marginBottom: "var(--space-5)" }}>
-          NIVARA caregiver dashboard
+          {mode === "login" ? "Sign in to your caregiver dashboard." : "Set up your caregiver profile to get started."}
         </p>
 
         {mode === "register" && (
@@ -53,13 +64,15 @@ export function LoginPage() {
           </div>
         )}
         <div className="field">
-          <label htmlFor="email">Email</label>
-          <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <label htmlFor="email">Email address</label>
+            <Mail aria-hidden="true" />
+          <input id="email" autoComplete="email" placeholder="you@example.com" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </div>
         <div className="field">
           <label htmlFor="password">Password</label>
+            <LockKeyhole aria-hidden="true" />
           <input
-            id="password"
+            id="password" placeholder="Enter your password" autoComplete={mode === "login" ? "current-password" : "new-password"}
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -75,7 +88,7 @@ export function LoginPage() {
         )}
 
         <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
-          {mode === "login" ? "Sign in" : "Create account"}
+          {busy ? "Please wait…" : mode === "login" ? "Sign in" : "Create account"} <ArrowRight size={20} />
         </button>
         <button
           type="button"
@@ -86,6 +99,6 @@ export function LoginPage() {
           {mode === "login" ? "New caregiver? Create an account" : "Already have an account? Sign in"}
         </button>
       </form>
-    </div>
+    </main>
   );
 }

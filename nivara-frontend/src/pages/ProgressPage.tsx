@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { usePatientData } from "../api/usePatientData";
+import { useCallback, useState } from "react";
 import { DashboardApi } from "../api/endpoints";
-import { usePatients } from "../auth/PatientContext";
+import { usePatients } from "../auth/usePatients";
 import { AccuracyTrendChart, CountBarChart, DomainBarChart } from "../components/charts";
 import { PatientSelector } from "../components/PatientSelector";
-import type { GameResultSummaryResponse, ProgressResponse } from "../types/api";
+import type { GameResultSummaryResponse } from "../types/api";
 
 const DIFFICULTY_LABEL: Record<number, string> = { 1: "Easiest", 2: "Easy", 3: "Medium", 4: "Hard", 5: "Hardest" };
 const DOMAIN_LABEL: Record<string, string> = {
@@ -67,16 +68,7 @@ function GameActivityRow({ activity }: { activity: GameResultSummaryResponse }) 
 export function ProgressPage() {
   const { selected } = usePatients();
   const [range, setRange] = useState<7 | 30>(7);
-  const [progress, setProgress] = useState<ProgressResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    if (!selected) return;
-    setLoading(true);
-    DashboardApi.progress(selected.uuid, range)
-      .then(setProgress)
-      .finally(() => setLoading(false));
-  }, [selected, range]);
+  const { data: progress, loading, error } = usePatientData(selected?.uuid, useCallback((id: string) => DashboardApi.progress(id, range), [range]));
 
   if (!selected) {
     return (
@@ -118,6 +110,7 @@ export function ProgressPage() {
         </button>
       </div>
 
+      {error && <p role="alert">{error}</p>}
       {loading && <p className="subtitle">Loading…</p>}
 
       {progress && (

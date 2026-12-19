@@ -51,6 +51,7 @@ async function send(method: string, path: string, body: RequestBody | undefined,
   try {
     response = await fetch(`${BASE_URL}${path}`, {
       method,
+      signal: path.startsWith("/api/me/games/") && typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(15000) : undefined,
       headers,
       body: body === undefined ? undefined : body.kind === "json" ? JSON.stringify(body.value) : body.value,
     });

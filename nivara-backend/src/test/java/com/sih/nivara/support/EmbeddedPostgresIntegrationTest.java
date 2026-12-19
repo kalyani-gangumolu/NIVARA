@@ -6,6 +6,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.env.Environment;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.TestPropertySource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -27,6 +28,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * nothing changes data behind a test's back.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@TestPropertySource(properties = {
+        "nivara.assistant.llm.provider=placeholder",
+        "nivara.assistant.speech.provider=none"
+})
 public abstract class EmbeddedPostgresIntegrationTest {
 
     private static final EmbeddedPostgres POSTGRES = start();

@@ -1,6 +1,8 @@
+import { DeviceHome } from "./pages/DeviceHome";
 import { Navigate, Route, BrowserRouter as Router, Routes } from "react-router-dom";
 import { AppNav } from "./components/AppNav";
-import { AuthProvider, useAuth } from "./auth/AuthContext";
+import { useAuth } from "./auth/useAuth";
+import { AuthProvider } from "./auth/AuthContext";
 import { PatientProvider } from "./auth/PatientContext";
 import { LoginPage } from "./pages/LoginPage";
 import { OverviewPage } from "./pages/OverviewPage";
@@ -46,6 +48,7 @@ function Root() {
 }
 
 export default function App() {
+  if (/^\/me\/?$/.test(location.pathname)) return <DeviceHome />;
   return (
     <Router>
       <AuthProvider>

@@ -1,0 +1,45 @@
+.device-home {
+  max-width: 44rem;
+  margin: auto;
+  padding: clamp(.75rem, 4vw, 2rem);
+  font-size: 1.25rem;
+  overflow-wrap: anywhere;
+}
+.device-home .card, .device-home form { display: grid; gap: 1rem; margin-block: 1rem; }
+.device-actions { display: flex; flex-wrap: wrap; gap: .75rem; border: none; min-width: 0; padding: 0; }
+.device-actions button, .device-home form > button, .device-home label input {
+  min-height: 3.5rem;
+  padding: .65rem 1rem;
+  font: inherit;
+  border: 2px solid currentColor;
+  border-radius: 1rem;
+  max-width: 100%;
+  white-space: normal;
+  cursor: pointer;
+}
+.device-home label input { display: block; width: 100%; margin-top: .5rem; }
+.device-home :focus-visible { outline: 4px solid #bb6200; outline-offset: 3px; }
+.device-home > *, .device-home .card > *, .device-home .device-actions > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+.device-home .device-actions button { height: auto; line-height: 1.35; }
+@media (max-width: 26rem) {
+  .device-home .device-actions button { width: 100%; }
+  .device-home .page { padding-inline: 0; }
+  .device-home .page-header { flex-wrap: wrap; }
+  .device-home .card { padding-inline: .75rem; }
+}
+.device-home .card.game-rest, .device-home .card.activity.finished {
+  background: #edf3e5;
+  border: 2px solid #52745b;
+  color: #1f4d3a;
+}
+.device-home .game-rest h2, .device-home .activity.finished p {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  color: #1f4d3a;
+}
+.game-rest strong { font-variant-numeric: tabular-nums; }

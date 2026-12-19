@@ -182,7 +182,8 @@ public class ReminderService {
      */
     @Transactional
     public ReminderOccurrence respond(Reminder reminder, ReminderResponseRequest request) {
-        Instant now = Instant.now();
+        // Match PostgreSQL timestamp precision so replays return the same response time.
+        Instant now = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
         Patient patient = reminder.getPatient();
         ensureOccurrences(patient, ReminderSchedule.localDate(patient, now));
 

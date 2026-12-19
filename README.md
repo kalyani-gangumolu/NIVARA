@@ -1,23 +1,30 @@
 # NIVARA
 
-**NIVARA** is a personalized cognitive and memory-assistance platform for elderly users, built for the Smart India Hackathon. Caregivers record the people, places, objects and everyday events in a patient's life, and the patient plays cognitive games built around those memories. The results feed progress tracking and, later, AI-driven recommendations.
+**NIVARA** helps older adults revisit familiar people, places and events, play games and follow a daily routine. Caregivers manage the memory book, reminders and alerts. Game results help guide activity suggestions and are not a medical diagnosis.
 
 This repository contains:
 
 - **`nivara-backend/`**: a Spring Boot REST API on PostgreSQL (this README)
-- **`nivara-frontend/`**: the caregiver dashboard, a React + TypeScript app (see [its README](nivara-frontend/README.md))
+- **`nivara-frontend/`** contains the React and TypeScript [caregiver dashboard and patient app](nivara-frontend/README.md).
 - **`qwen_chat.py`**: a scratch script that calls a Qwen model on AWS Bedrock, for the planned AI features. It is not used by the application.
 
 ---
 
+See the [implementation backlog](TASKS.md) and the [local two-session demo](DEMO.md).
+
 ## Contents
 
 - [Current status](#current-status)
+- [Run the Lakshmi Rao demo](#run-the-lakshmi-rao-demo)
+- [Patient experience](#patient-experience)
+- [Missing memories or family photos](#missing-memories-or-family-photos)
 - [Tech stack](#tech-stack)
 - [Repository layout](#repository-layout)
 - [Getting started](#getting-started)
 - [Authentication](#authentication)
 - [Authorization: the care team](#authorization-the-care-team)
+- [Memory photos](#memory-photos)
+- [Patient devices and assistant](#patient-devices-and-assistant)
 - [API reference](#api-reference)
 - [API conventions](#api-conventions)
 - [Database](#database)
@@ -42,8 +49,78 @@ This repository contains:
 | Alert center | Done |
 | Caregiver dashboard, progress analytics and daily summary | Done |
 | Caregiver frontend | Done (see `nivara-frontend/`) |
-| Game recommendations (AI) | Schema only, no API yet |
-| Voice assistant, patient login, push notifications | Not started |
+| Patient games and recommendations | Six interactive games, 20 levels, rule-based suggestions |
+| Device pairing, patient reminders and assistant | Available at /me |
+| Background push notifications | Optional Web Push |
+
+## Run the Lakshmi Rao demo
+
+Use JDK 25 and Node.js 24 or newer. Start each terminal in the repository root.
+The demo runs on this computer with embedded PostgreSQL and requires no provider keys.
+If you want to keep your own data across restarts, use [Getting started](#getting-started) instead.
+
+**1. Start the temporary backend** in PowerShell. On macOS or Linux replace `.\mvnw.cmd` with `./mvnw`.
+
+```powershell
+cd nivara-backend
+.\mvnw.cmd spring-boot:test-run "-Dspring-boot.run.main-class=com.sih.nivara.LocalDemo"
+```
+
+**2. Start the frontend** in another terminal. Keep both servers running.
+
+```sh
+cd nivara-frontend
+npm ci
+npm run dev -- --strictPort
+```
+
+**3. Load the fictional families** in a third terminal once LocalDemo is ready on port 8080.
+Only run this command against the disposable demo server.
+
+```sh
+node demo.mjs --local-demo
+```
+
+**4. Connect the patient browser.**
+
+1. Open the [caregiver Patient screen](http://localhost:5173/patient). Sign in with the
+   demo-only account `editor@demo.invalid` and password `Local-Demo-42`.
+2. Select **Lakshmi Rao** and choose **Create pairing code**.
+3. In a separate browser profile on the same computer, open [Patient login](http://localhost:5173/me).
+   Enter the code and select **Connect this device**. Check that the greeting names Lakshmi.
+4. Open **My family** to see five relatives. **My memories** also includes six stories,
+   six places and six objects. The synthetic profile has 23 photos, five reminders and a short tune.
+
+**Restarting LocalDemo clears its database**, including added memories, game history and pairings.
+After a restart, repeat steps 3 and 4. Reloading the browser alone does not reset the database.
+See the [demo guide](DEMO.md) for reminder, voice and notification checks.
+
+## Patient experience
+
+- **Today** shows the patient's local date and time, the next reminder and a mood check-in.
+  Suggestions use mood, the preferred game and recent play when available.
+- **My routine** shows the day's schedule. Tick activities as you finish them or launch a game
+  from its scheduled slot. In the demo, you can dismiss the break suggestion and play again immediately.
+- **Games** includes Memory Match, Memory Timeline, Reveal & Remember, Family Member Recognition,
+  Match It and Speak & Recall. Match It uses illustrated items. Pause and resume within a game
+  or skip a step. Leaving Games ends the current activity.
+- **My music** plays recordings attached to memories. **Talk to Nivaara** opens the assistant.
+  **Alert my caregiver** sends an in-app alert.
+- **Language** supports English, Telugu, Hindi, Tamil, Kannada, Malayalam, Marathi and Bengali.
+  Caregiver-entered names, stories and reminders retain their original wording.
+- **Settings** saves the language and accessibility preferences in this browser. Choose light,
+  dark or high contrast, normal to extra-large text, reduced motion, voice guidance or simple mode.
+  Available voices depend on the device.
+
+## Missing memories or family photos
+
+1. Check the name on **Today**. Each browser profile has its own pairing. If the name is wrong,
+   use **Settings → Sign out** in the patient view and pair with the intended patient.
+2. In **Patient → Memory book** on the caregiver dashboard, check the selected patient and
+   confirm the entries are active with **Include in games** enabled. Add a photo using **Edit** if needed.
+3. Return to the patient gallery. Use **Refresh** if it is empty or **Try again** if loading failed.
+   **My family** only shows people. **My memories** opens the first populated category and hides empty ones.
+4. If the local demo server restarted, [reload the demo data and pair again](#run-the-lakshmi-rao-demo).
 
 ---
 
@@ -51,7 +128,7 @@ This repository contains:
 
 | | |
 |---|---|
-| Language | Java 21 |
+| Language | Java 25 |
 | Framework | Spring Boot 4.1.1 (Spring MVC, Spring Data JPA / Hibernate 7, Bean Validation) |
 | Security | Spring Security 7 as an OAuth2 resource server, with HS256 JWTs signed by the backend itself; BCrypt password hashing |
 | Database | PostgreSQL 13 or newer (developed on 18.6) |
@@ -83,7 +160,7 @@ NIVARA/
         │   └── security/             # JWT, CORS, SecurityConfig, CurrentUserProvider
         └── resources/
             ├── application.properties
-            └── db/migration/         # V1 to V5 (Flyway)
+            └── db/migration/         # V1 to V12 (Flyway)
 ```
 
 ---
@@ -92,7 +169,8 @@ NIVARA/
 
 ### Prerequisites
 
-- **JDK 21**
+- **JDK 25**
+- **Node.js 24 or newer** for the frontend
 - **PostgreSQL 13+**. The schema relies on the built-in `gen_random_uuid()`.
 
 You don't need to install Maven; use the wrapper.
@@ -132,22 +210,34 @@ cd nivara-backend
 ./mvnw spring-boot:run          # Windows: .\mvnw.cmd spring-boot:run
 ```
 
-On first start Flyway applies V1–V5 and seeds the game catalog. Check that it's up:
+On first start Flyway applies V1–V12 and seeds the game catalog. Check that it's up:
 
 ```bash
 curl http://localhost:8080/api/health
 # NIVARA backend is running
 ```
 
+In another terminal from the repository root, start the [web app](http://localhost:5173/).
+
+```sh
+cd nivara-frontend
+npm ci
+npm run dev -- --strictPort
+```
+
+Register a caregiver, create a patient and add memories before pairing the patient browser.
+The standard setup does not load fictional families automatically.
+
 ---
 
 ## Authentication
 
-Every endpoint needs a bearer token **except** these three:
+Every endpoint needs a bearer token **except** these public routes:
 
 - `GET /api/health`
 - `POST /api/auth/register`
 - `POST /api/auth/login`
+- `POST /api/auth/device/pair` and `POST /api/auth/device/token`
 
 ```bash
 # 1. Register a caregiver account
@@ -172,7 +262,7 @@ curl http://localhost:8080/api/auth/me -H "Authorization: Bearer <accessToken>"
 **Tokens**
 - HS256 JWTs.
 - Claims: `sub` is the account uuid, plus `role`, `iss=nivara`, `iat` and `exp`.
-- Valid for **60 minutes**. There is no refresh token, so log in again when it expires.
+- Valid for **60 minutes**. Caregivers sign in again after expiry. Patient devices renew with their device secret.
 
 **Login failures**
 - A wrong password, an unknown email and a disabled account all return the **same 401**. The response never reveals whether an email is registered.
@@ -207,6 +297,47 @@ Authentication identifies the caller. **Authorization** decides which patients t
 - The `accessLevel` field in responses is only a hint for the UI. The server never trusts it.
 
 ---
+
+## Memory photos
+
+Use Edit in the memory book to attach a JPEG. Caregivers list photo IDs at
+`GET /api/patients/{patient}/photos` and read a photo by appending `/{subject}`.
+Editors and owners can PUT or DELETE there. Paired devices can read eligible photos
+at `GET /api/me/photos/{subject}` while the entry is included in games.
+
+## Patient devices and assistant
+
+Owners and editors POST an optional label to `/api/patients/{p}/devices/pairing-code`.
+Team members can GET `/api/patients/{p}/devices`. Editors and owners can DELETE
+`/api/patients/{p}/devices/{deviceUuid}` to revoke access. Exchange a code via
+`POST /api/auth/device/pair` with JSON field `code`. Keep the returned deviceUuid and
+deviceSecret private. Send both to `POST /api/auth/device/token` to renew a session.
+
+Patient tokens can GET `/api/me/patient` and `/api/me/daily-care`. POST a responseType
+(TAKEN, REMIND_LATER or NEED_HELP) to `/api/me/daily-care/{occurrenceUuid}/respond`.
+The server checks the device identity, local date and due time.
+
+Both roles can GET or POST `/api/assistant/conversations`. Under a conversation UUID,
+GET the conversation, POST to `/messages`, `/close` or `/transcriptions`, or GET
+`/messages/{messageUuid}/speech`. Patient conversations use the caller's patient record.
+Leave provider variables unset for local testing. OpenRouter uses `LLM_PROVIDER=openrouter`
+and `OPENROUTER_API_KEY`. Sarvam uses `SPEECH_PROVIDER=sarvam` and `SARVAM_API_KEY`.
+See the backend .env.example for model overrides. Use fictional data with external providers.
+
+### Patient play and notifications
+
+- GET `/api/me/games` lists active games with readiness. POST a code and difficulty (1–5)
+  to create a patient-bound round. POST `/{id}/hint?index=0&level=1` relative to that route
+  for a clue (levels 1–3). POST `/{id}/submit` with code, status and an ordered array of
+  answer strings. The server scores the round and records a single attempt. Identical retries
+  return the stored score. Rounds expire after 24 hours and are purged on the next start.
+- POST `/api/me/games/recommendations` to save a suggestion based on up to five recent
+  completed games and available content. Each response includes code, difficulty and reason.
+- Both roles GET `/api/push` for the public application key and POST a browser endpoint to
+  subscribe. Push is optional and off by default. See [staging instructions](DEMO.md).
+- Login and pairing each allow ten failures per source address per minute per instance.
+  HTTP 429 includes Retry-After. Request validation errors include status, message and fields.
+  Result uploads use a transaction lock keyed by attempt UUID.
 
 ## API reference
 
@@ -264,6 +395,27 @@ People, places and objects are a patient's reference data. Memories are events t
 
 **Lists**
 - People are listed by name, places and objects by name, and memories newest first.
+
+### Interactive patient games
+
+Choose **Patient login** and enter a pairing code issued in the caregiver Patient screen.
+The paired browser uses the following patient-only routes. Caregivers can check level readiness
+at `GET /api/patients/{patient}/games/library`. Only active, opted-in content appears in the gallery.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | /api/me/games/library | Six games and per-level requirements |
+| GET | /api/me/games/gallery | Private people, places, objects and events |
+| POST | /api/me/games/library/recommendations | Suggest an available level using recent completed rounds |
+| POST | /api/me/games/sessions | Start with code and difficulty |
+| POST | /api/me/games/sessions/{id} | Send revision and type (answer, hint or stop). Answers supply zero-based choice, second for pairs, or spoken text |
+| POST | /api/me/help | Create or reuse an open high-priority help alert |
+
+The interactive API stores private scoring keys in the existing 24-hour round store.
+Submit the latest revision with every action. A retry with an older revision returns the current
+snapshot. The last correct step records completion automatically. Score measures steps solved
+on the first attempt. End early records an abandoned round. Historical game codes and older
+generation clients remain supported. See [demo guide](DEMO.md) for photo and audio preparation.
 
 ### Games and results
 
@@ -420,10 +572,17 @@ The schema is owned by **Flyway**. Hibernate runs with `ddl-auto=validate`, so i
 | `V3__create_games_and_results.sql` | `games` (seeded with 8 games), `game_recommendations`, `game_results`, `game_result_answers` |
 | `V4__add_generated_games_to_catalog.sql` | adds the 6 generated games to `games` |
 | `V5__create_reminders_and_alerts.sql` | `reminders`, `reminder_occurrences`, `alerts` |
+| `V6__patient_devices_and_help_alerts.sql` | device access and help alerts |
+| `V7__create_assistant_conversations_and_messages.sql` | assistant history |
+| `V8__patient_game_rounds.sql` | patient round state and submissions |
+| `V9__browser_push.sql` | subscriptions, receipts and pending delivery view |
+| `V10__game_photos.sql` | private memory photos for games |
+| `V11__event_game_photos.sql` | event photos and interactive rounds |
+| `V12__memory_song_clips.sql` | optional event audio for Sing & Recall |
 
 **Rules for changing the schema**
 
-- **Never edit a migration that has already been applied.** Every schema change is a new `V4__…`, `V5__…` file.
+- **Never edit a migration that has already been applied.** Every schema change is a new `V13__…` or later file.
 - Most business rules are CHECK constraints in the migrations: allowed values, non-blank names, difficulty ranges, "at most one primary caregiver". Each Java enum mirrors one of those CHECK lists.
 - Foreign keys are `ON DELETE RESTRICT`. The two exceptions are compositions: memory links and game-result answers are deleted with their parent.
 - Tables that hold patient data have `deleted_at` columns for soft delete. The API doesn't use them yet.
@@ -443,34 +602,24 @@ The schema is owned by **Flyway**. Hibernate runs with `ddl-auto=validate`, so i
 
 ## Testing
 
-- `src/test` currently holds only a Spring context-load test. It needs a running PostgreSQL database and `JWT_SECRET`, just like the application.
-- Each phase so far was verified end to end against a running instance, using API test suites for registration, the security edge cases, the full access matrix across every endpoint, cross-patient isolation, validation, transactions, and regression of earlier phases. **Those suites are not in this repository yet.** Moving them into `src/test` as automated integration tests is an open task.
-
----
+Run `./mvnw test` from nivara-backend with Java 25. HTTP integration tests use embedded
+PostgreSQL, Flyway and a test signing key. Provider tests use local stubs. No running database
+or provider keys are required. CI also runs npm ci, lint and build in nivara-frontend.
 
 ## Known limitations
 
-- **No global error handler.** Error responses use Spring's default body without per-field validation messages. A NUL character in any text field returns 500 instead of 400.
-- **Concurrent game-result replays.** Several uploads of the *same new* uuid at the same moment can give some of them 500 instead of the 200 replay. Only one attempt is stored, so the data stays correct.
-- **No rate limiting** on login.
+- Rate limits use the direct source address and local memory. Configure shared limits at the ingress before scaling out.
+- The local demo uses a placeholder assistant. Live assistant and speech services require [provider configuration](#patient-devices-and-assistant).
 - **An extra public endpoint.** Spring Security 7 also publishes the standard, non-sensitive `/.well-known/oauth-protected-resource` metadata document without authentication.
 - **Lists aren't paged,** and they don't exclude soft-deleted rows.
 - **Care-team grant `Location`.** It points to `/api/patients/{p}/caregivers/{uuid}`, which supports PUT and DELETE only.
-- **Nudges are recorded, not delivered.** There is no patient app or push channel yet. A nudge records when the patient should have been prompted, and caregivers see escalations in the alert center.
-- **Patients can't answer reminders themselves.** Patients have no logins yet, so a caregiver with EDITOR access records the patient's answers.
-- **One scheduler instance.** Several backend instances would each run the reminder scheduler. Optimistic locking keeps the data consistent, but they would repeat each other's work.
-
----
+- The patient page polls every ten seconds while open. Background delivery requires opt-in and live browser verification.
 
 ## Roadmap
 
-Likely next steps, not yet scheduled:
+See [TASKS.md](TASKS.md) for acceptance checks.
 
-- Global exception handling with structured error bodies
-- Game recommendations API: the `game_recommendations` table already exists
-- Patient logins, via `patients.user_account_id`, so patients can answer their own reminders
-- Push notifications for reminder nudges and alerts
-- AI recommendations and the voice assistant
+- AI recommendations and expanded voice testing
 
 ---
 

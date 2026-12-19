@@ -103,6 +103,24 @@ class VoiceIntegrationTest extends EmbeddedPostgresIntegrationTest {
         speech.transcript = HEARD;
     }
 
+    @Test
+    void patientVoiceRoundTripAcrossSupportedPlaybackLanguages() {
+        String owner = caregiverToken("Language demo");
+        String token = patientToken(owner, createPatient(owner, "Player"));
+        for (String language : List.of("bn", "en", "gu", "hi", "kn", "ml", "mr", "od", "pa", "ta", "te")) {
+            speech.calls.clear();
+            String conversation = newConversation(token, "{\"languageCode\":\"" + language + "\"}");
+            var transcript = upload(token, conversation, "audio", "audio/webm", webm(4000));
+            assertEquals(200, transcript.status(), language);
+            assertEquals(0, messageCount(conversation));
+            var exchange = expect(200, "POST", CONVERSATIONS + "/" + conversation + "/messages", token,
+                    "{\"content\":\"Reviewed transcript\"}").body();
+            String reply = text(exchange.get("reply"), "uuid");
+            assertEquals(200, speechOf(token, conversation, reply).status(), language);
+            assertEquals(List.of(language, language), speech.calls.stream().map(FakeSpeech.Call::languageCode).toList());
+        }
+    }
+
     // ---- helpers -----------------------------------------------------------------------------
 
     /** A small but valid-looking WebM recording: the EBML header, then padding. */

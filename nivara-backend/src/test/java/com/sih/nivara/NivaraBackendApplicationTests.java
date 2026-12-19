@@ -1,10 +1,9 @@
 package com.sih.nivara;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
+import com.sih.nivara.support.EmbeddedPostgresIntegrationTest;
 
-@SpringBootTest
-class NivaraBackendApplicationTests {
+class NivaraBackendApplicationTests extends EmbeddedPostgresIntegrationTest {
 
 	@Test
 	void contextLoads() {

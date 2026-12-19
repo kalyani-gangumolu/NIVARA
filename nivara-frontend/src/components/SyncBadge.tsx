@@ -1,3 +1,4 @@
+import { CloudCheck, RefreshCw, CloudOff } from "lucide-react";
 import { useEffect, useState } from "react";
 import { onSyncStateChange } from "../api/client";
 
@@ -24,14 +25,14 @@ export function SyncBadge() {
   }, []);
 
   const meta = {
-    synced: { icon: "🟢", label: "Synced" },
-    syncing: { icon: "🔄", label: "Syncing" },
-    offline: { icon: "🟠", label: "Offline" },
+    synced: { icon: CloudCheck, label: "Synced" },
+    syncing: { icon: RefreshCw, label: "Syncing" },
+    offline: { icon: CloudOff, label: "Offline" },
   }[state];
 
   return (
     <span className="sync-badge">
-      <span aria-hidden="true">{meta.icon}</span>
+      <meta.icon aria-hidden="true" size={17} />
       {meta.label}
     </span>
   );

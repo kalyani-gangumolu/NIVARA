@@ -1,18 +1,10 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { PatientsApi } from "../api/endpoints";
 import type { PatientResponse } from "../types/api";
-import { useAuth } from "./AuthContext";
+import { useAuth } from "./useAuth";
 
-interface PatientState {
-  patients: PatientResponse[];
-  selected: PatientResponse | null;
-  loading: boolean;
-  error: string | null;
-  selectPatient: (uuid: string) => void;
-  reload: () => void;
-}
+import { PatientContext, type PatientState } from "./usePatients";
 
-const PatientContext = createContext<PatientState | undefined>(undefined);
 const STORAGE_KEY = "nivara.selectedPatient";
 
 export function PatientProvider({ children }: { children: ReactNode }) {
@@ -34,7 +26,7 @@ export function PatientProvider({ children }: { children: ReactNode }) {
     PatientsApi.list()
       .then((list) => {
         setPatients(list);
-        if (!selectedUuid && list.length > 0) {
+        if (list.length > 0 && !list.some(p => p.uuid === selectedUuid)) {
           setSelectedUuid(list[0].uuid);
           localStorage.setItem(STORAGE_KEY, list[0].uuid);
         }
@@ -62,12 +54,4 @@ export function PatientProvider({ children }: { children: ReactNode }) {
   );
 
   return <PatientContext.Provider value={value}>{children}</PatientContext.Provider>;
-}
-
-export function usePatients(): PatientState {
-  const context = useContext(PatientContext);
-  if (!context) {
-    throw new Error("usePatients must be used within PatientProvider");
-  }
-  return context;
 }

@@ -1,4 +1,4 @@
-import { usePatients } from "../auth/PatientContext";
+import { usePatients } from "../auth/usePatients";
 
 /** "Lakshmi Rao" patient selector (Module 1). A no-op single select when there is one patient. */
 export function PatientSelector() {

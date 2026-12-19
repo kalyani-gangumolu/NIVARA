@@ -21,6 +21,11 @@ import java.util.UUID;
 @Repository
 public interface GameResultRepository extends JpaRepository<GameResult, Long> {
 
+    // Serialize only uploads sharing an attempt key, including before a row exists.
+    @org.springframework.data.jpa.repository.Query(value =
+            "select 1 from pg_advisory_xact_lock(:key)", nativeQuery = true)
+    int lockAttempt(long key);
+
     /**
      * Looks an attempt up by its public uuid, with its answers. Backed by the unique constraint
      * uq_game_results_uuid (V3). Answers is the only collection fetched, so the join is safe.
