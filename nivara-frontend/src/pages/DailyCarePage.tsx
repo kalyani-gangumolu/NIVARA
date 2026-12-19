@@ -1,18 +1,12 @@
-import { useEffect, useState } from "react";
+import { usePatientData } from "../api/usePatientData";
+import { useState } from "react";
 import { DashboardApi, RemindersApi } from "../api/endpoints";
-import { usePatients } from "../auth/PatientContext";
+import { usePatients } from "../auth/usePatients";
 import { PatientSelector } from "../components/PatientSelector";
 import { ReminderForm, type ReminderFormValue } from "../components/ReminderForm";
-import type { DailySummaryResponse, ReminderUpdateRequest, ReminderResponse } from "../types/api";
+import type { ReminderUpdateRequest, ReminderResponse } from "../types/api";
 
-const CATEGORY_ICON: Record<string, string> = {
-  MEDICINE: "💊",
-  HYDRATION: "💧",
-  APPOINTMENT: "📅",
-  MOVEMENT: "🚶",
-  COGNITIVE_ACTIVITY: "🧠",
-  MEAL: "🍽️",
-};
+import { CareIcon } from "../components/CareIcon";
 
 const RHYTHM_META: Record<string, { icon: string; label: string }> = {
   STRONG: { icon: "🟢", label: "Strong" },
@@ -35,25 +29,12 @@ function toRequest(value: ReminderFormValue): ReminderUpdateRequest {
   };
 }
 
+const loadCare = (id: string) => Promise.all([RemindersApi.list(id), DashboardApi.dailySummary(id)]);
+
 export function DailyCarePage() {
   const { selected } = usePatients();
-  const [reminders, setReminders] = useState<ReminderResponse[]>([]);
-  const [dailySummary, setDailySummary] = useState<DailySummaryResponse | null>(null);
   const [editing, setEditing] = useState<ReminderResponse | "new" | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  function reload() {
-    if (!selected) return;
-    setLoading(true);
-    Promise.all([RemindersApi.list(selected.uuid), DashboardApi.dailySummary(selected.uuid)])
-      .then(([reminderList, summary]) => {
-        setReminders(reminderList);
-        setDailySummary(summary);
-      })
-      .finally(() => setLoading(false));
-  }
-
-  useEffect(reload, [selected]);
+  const { data: [reminders, dailySummary] = [[], null], reload, loading, error } = usePatientData(selected?.uuid, loadCare);
 
   async function handleSubmit(value: ReminderFormValue) {
     if (!selected) return;
@@ -112,6 +93,7 @@ export function DailyCarePage() {
         </div>
       </div>
 
+      {error && <p role="alert">{error}</p>}
       {loading && <p className="subtitle">Loading…</p>}
 
       {dailySummary && (
@@ -177,7 +159,7 @@ export function DailyCarePage() {
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
                 <div>
                   <div className="timeline-title">
-                    <span aria-hidden="true">{CATEGORY_ICON[reminder.category]}</span>
+                    <CareIcon category={reminder.category} />
                     {reminder.title}
                   </div>
                   <p className="subtitle" style={{ margin: 0 }}>

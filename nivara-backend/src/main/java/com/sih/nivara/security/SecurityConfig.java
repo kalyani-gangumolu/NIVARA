@@ -69,6 +69,7 @@ public class SecurityConfig {
                         // Every account may read its own account.
                         .requestMatchers(HttpMethod.GET, "/api/auth/me").authenticated()
                         // A patient's own device: only PATIENT accounts, for their own record.
+                        .requestMatchers("/api/push", "/api/push/unsubscribe").authenticated()
                         .requestMatchers("/api/me/**").hasRole(UserRole.PATIENT.name())
                         // The assistant serves patients and caregivers. AssistantService decides
                         // which conversations and which patient each of them may reach.

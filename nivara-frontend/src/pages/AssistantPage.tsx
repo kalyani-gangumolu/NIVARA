@@ -1,7 +1,9 @@
+import { usePatient } from "./usePatient";
+import { localVoice } from "../browserSupport";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { AssistantApi } from "../api/endpoints";
 import { errorMessage } from "../api/client";
-import { usePatients } from "../auth/PatientContext";
+import { usePatients } from "../auth/usePatients";
 import { MicButton } from "../components/MicButton";
 import { PatientSelector } from "../components/PatientSelector";
 import { useRecorder, type Recording } from "../hooks/useRecorder";
@@ -33,6 +35,11 @@ interface Problem {
  */
 export function AssistantPage() {
   const { selected } = usePatients();
+  return <ConversationPanel patientUuid={selected?.uuid} />;
+}
+
+export function ConversationPanel({ patientUuid, self = false }: { patientUuid?: string; self?: boolean }) {
+  const {t,locale}=usePatient();
   const [conversations, setConversations] = useState<ConversationResponse[]>([]);
   const [activeUuid, setActiveUuid] = useState<string | null>(null);
   const [messages, setMessages] = useState<AssistantMessageResponse[]>([]);
@@ -43,6 +50,8 @@ export function AssistantPage() {
   const [problem, setProblem] = useState<Problem | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const playbackId = useRef(0);
+  const speakingLocally = useRef(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioUrlRef = useRef<string | null>(null);
   const draftRef = useRef<HTMLTextAreaElement | null>(null);
@@ -55,6 +64,11 @@ export function AssistantPage() {
   // ---- playback --------------------------------------------------------------------------------
 
   const stopPlayback = useCallback(() => {
+    playbackId.current++;
+    if (speakingLocally.current) {
+      speakingLocally.current = false;
+      window.speechSynthesis.cancel();
+    }
     audioRef.current?.pause();
     audioRef.current = null;
     if (audioUrlRef.current) {
@@ -71,10 +85,12 @@ export function AssistantPage() {
     async (conversationUuid: string, message: AssistantMessageResponse) => {
       stopPlayback();
       setProblem(null);
+      const attempt = playbackId.current;
       setPhase("speaking");
       setPlayingUuid(message.uuid);
       try {
         const audioBlob = await AssistantApi.speech(conversationUuid, message.uuid);
+        if (playbackId.current !== attempt) return;
         const url = URL.createObjectURL(audioBlob);
         audioUrlRef.current = url;
         const audio = new Audio(url);
@@ -86,6 +102,20 @@ export function AssistantPage() {
         };
         await audio.play();
       } catch (e) {
+        if (playbackId.current !== attempt) return;
+        const synth = window.speechSynthesis;
+        const voice = synth && localVoice(synth.getVoices(), active?.languageCode || "en");
+        if (voice) {
+          const utterance = new SpeechSynthesisUtterance(message.content);
+          utterance.voice = voice;
+          utterance.lang = voice.lang;
+          speakingLocally.current = true;
+          utterance.onend = utterance.onerror = () => {
+            if (attempt === playbackId.current) { speakingLocally.current = false; stopPlayback(); }
+          };
+          synth.speak(utterance);
+          return;
+        }
         stopPlayback();
         setProblem({
           message: errorMessage(e, "The reply could not be spoken. The text is shown above."),
@@ -93,7 +123,7 @@ export function AssistantPage() {
         });
       }
     },
-    [stopPlayback],
+    [stopPlayback, active?.languageCode],
   );
 
   // ---- conversations ---------------------------------------------------------------------------
@@ -130,10 +160,10 @@ export function AssistantPage() {
   }, [loadConversation]);
 
   async function startConversation() {
-    if (!selected) return;
+    if (!self && !patientUuid) return;
     setProblem(null);
     try {
-      const created = await AssistantApi.start(selected.uuid);
+      const created = await AssistantApi.start(patientUuid);
       setConversations((list) => [created, ...list]);
       setMessages([]);
       setActiveUuid(created.uuid);
@@ -211,25 +241,25 @@ export function AssistantPage() {
   return (
     <div className="page">
       <div className="page-header">
-        <div>
+        {!self && <div>
           <h1 className="greeting" style={{ fontSize: "var(--font-size-xl)" }}>
             Assistant
           </h1>
           <PatientSelector />
-        </div>
-        <button type="button" className="btn btn-primary" onClick={startConversation} disabled={!selected}>
-          + New conversation
+        </div>}
+        <button type="button" className="btn btn-primary" onClick={startConversation} disabled={!self && !patientUuid}>
+          + {t("New conversation")}
         </button>
       </div>
 
       <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-4)", alignItems: "flex-start" }}>
-        <section className="card" style={{ flex: "1 1 220px", maxWidth: 360 }} aria-label="Conversations">
+        {(!self || conversations.length>0 || loading) && <section className="card" style={{ flex: "1 1 220px", maxWidth: self?"100%":360,order:self?1:0 }} aria-label={t("Conversations")}>
           <h2 className="section-title" style={{ marginTop: 0 }}>
-            Conversations
+            {t("Conversations")}
           </h2>
-          {loading && <p className="subtitle">Loading…</p>}
+          {loading && <p className="subtitle">{t("Loading…")}</p>}
           {!loading && conversations.length === 0 && (
-            <p className="empty-state">No conversations yet. Start one about the selected patient.</p>
+            <p className="empty-state">{self ? t("New conversation") : "No conversations yet. Start a conversation above."}</p>
           )}
           <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
             {conversations.map((c) => (
@@ -241,16 +271,16 @@ export function AssistantPage() {
                 onClick={() => loadConversation(c.uuid)}
                 aria-current={c.uuid === activeUuid}
               >
-                {c.patientName ?? "General"} · {new Date(c.updatedAt).toLocaleString([], { dateStyle: "short", timeStyle: "short" })}
+                {c.patientName ?? "General"} · {new Date(c.updatedAt).toLocaleString(self?locale:[], { dateStyle: "short", timeStyle: "short" })}
                 {c.status === "CLOSED" ? " · closed" : ""}
               </button>
             ))}
           </div>
-        </section>
+        </section>}
 
-        <section className="card" style={{ flex: "3 1 360px", minWidth: 0 }} aria-label="Chat">
+        {(!self || active || problem) && <section className="card" style={{ flex: "3 1 360px", minWidth: 0 }} aria-label={self?t("Talk to Nivaara"):"Chat"}>
           {!active ? (
-            <p className="empty-state">Choose a conversation, or start a new one.</p>
+            <p className="empty-state">{self?t("Try again"):"Choose a conversation, or start a new one."}</p>
           ) : (
             <>
               <div
@@ -258,7 +288,7 @@ export function AssistantPage() {
                 aria-live="polite"
               >
                 {messages.length === 0 && (
-                  <p className="subtitle">Ask about today's reminders, alerts, people or memories. Type or tap Speak.</p>
+                  <p className="subtitle">{self?t("Tap to speak"):"Ask about today’s reminders, alerts, people or memories. Type or tap Speak."}</p>
                 )}
                 {messages.map((m) => {
                   const mine = m.sender === "USER";
@@ -271,12 +301,12 @@ export function AssistantPage() {
                         maxWidth: "85%",
                         padding: "var(--space-3)",
                         borderRadius: 12,
-                        background: mine ? "var(--color-surface-alt, rgba(0,0,0,0.05))" : "transparent",
+                        background: mine ? self ? "var(--mark)" : "var(--color-surface-alt, rgba(0,0,0,0.05))" : "transparent",
                         border: "1px solid var(--color-border, rgba(0,0,0,0.12))",
                       }}
                     >
                       <div className="subtitle" style={{ margin: 0, fontSize: "var(--font-size-sm)" }}>
-                        {mine ? "You" : "Assistant"}
+                        {mine ? t("You") : self?"Nivaara":"Assistant"}
                       </div>
                       <p style={{ margin: "var(--space-1) 0 0", whiteSpace: "pre-wrap" }}>{m.content}</p>
                       {!mine && (
@@ -285,9 +315,9 @@ export function AssistantPage() {
                           className="btn"
                           style={{ marginTop: "var(--space-2)" }}
                           onClick={() => (playing ? stopPlayback() : play(active.uuid, m))}
-                          aria-label={playing ? "Stop playback" : "Play this reply aloud"}
+                          aria-label={t(playing?"Stop":"Listen")}
                         >
-                          <span aria-hidden="true">{playing ? "⏹" : "🔊"}</span> {playing ? "Stop" : "Play"}
+                          <span aria-hidden="true">{playing ? "⏹" : "🔊"}</span> {t(playing ? "Stop" : "Listen")}
                         </button>
                       )}
                     </div>
@@ -298,7 +328,7 @@ export function AssistantPage() {
 
               {status && (
                 <p className="subtitle" role="status" aria-live="polite" style={{ marginTop: "var(--space-3)" }}>
-                  {status}
+                  {self ? t("Loading…") : status}
                 </p>
               )}
 
@@ -307,7 +337,7 @@ export function AssistantPage() {
                   <span>⚠ {shownProblem.message}</span>
                   {"retry" in shownProblem && shownProblem.retry && (
                     <button type="button" className="btn" onClick={shownProblem.retry}>
-                      Retry
+                      {t("Retry")}
                     </button>
                   )}
                   <button
@@ -318,20 +348,20 @@ export function AssistantPage() {
                       setProblem(null);
                     }}
                   >
-                    Dismiss
+                    {t("Dismiss")}
                   </button>
                 </div>
               )}
 
               {closed ? (
                 <p className="subtitle" style={{ marginTop: "var(--space-4)" }}>
-                  This conversation is closed. Start a new one to continue.
+                  {self?t("New conversation"):"This conversation is closed. Start a new one to continue."}
                 </p>
               ) : (
                 <form onSubmit={submit} style={{ marginTop: "var(--space-4)" }}>
                   <div className="field">
                     <label htmlFor="assistant-draft">
-                      {draftFromVoice ? "Check what was heard, then send" : "Your message"}
+                      {draftFromVoice && !self ? "Check what was heard, then send" : t("Your message")}
                     </label>
                     <textarea
                       id="assistant-draft"
@@ -344,12 +374,12 @@ export function AssistantPage() {
                         setDraft(e.target.value);
                         if (!e.target.value) setDraftFromVoice(false);
                       }}
-                      placeholder="How did she do today?"
+                      placeholder={self ? t("Your message") : "How did she do today?"}
                     />
                   </div>
                   <div className="btn-row" style={{ alignItems: "center" }}>
                     <button type="submit" className="btn btn-primary" disabled={busy || !draft.trim()}>
-                      {phase === "thinking" ? "Sending…" : "Send"}
+                      {t(phase === "thinking" ? "Loading…" : "Send")}
                     </button>
                     <MicButton
                       state={recorder.state}
@@ -369,7 +399,7 @@ export function AssistantPage() {
               )}
             </>
           )}
-        </section>
+        </section>}
       </div>
     </div>
   );

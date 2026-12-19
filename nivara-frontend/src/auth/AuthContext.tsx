@@ -1,49 +1,42 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { setAuthToken } from "../api/client";
 import { AuthApi } from "../api/endpoints";
 import type { AccountResponse } from "../types/api";
 
-interface AuthState {
-  token: string | null;
-  account: AccountResponse | null;
-  loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
-  register: (fullName: string, email: string, password: string) => Promise<void>;
-  logout: () => void;
-}
+import { AuthContext, type AuthState } from "./useAuth";
 
-const AuthContext = createContext<AuthState | undefined>(undefined);
 const STORAGE_KEY = "nivara.token";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(() => localStorage.getItem(STORAGE_KEY));
   const [account, setAccount] = useState<AccountResponse | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!!token);
 
   useEffect(() => {
     setAuthToken(token);
-    if (!token) {
-      setAccount(null);
-      setLoading(false);
-      return;
-    }
+    if (!token) return;
+    let current = true;
     AuthApi.me()
-      .then(setAccount)
+      .then(account => { if (current) setAccount(account); })
       .catch(() => {
+        if (!current) return;
+        setAccount(null);
         setToken(null);
         localStorage.removeItem(STORAGE_KEY);
       })
-      .finally(() => setLoading(false));
+      .finally(() => { if (current) setLoading(false); });
+    return () => { current = false; };
   }, [token]);
 
   const value = useMemo<AuthState>(
     () => ({
       token,
       account,
-      loading,
+      loading: !!token && loading,
       async login(email, password) {
         const response = await AuthApi.login(email, password);
         localStorage.setItem(STORAGE_KEY, response.accessToken);
+        setAuthToken(response.accessToken);
         setToken(response.accessToken);
         setAccount(response.account);
       },
@@ -51,6 +44,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await AuthApi.register(fullName, email, password);
       },
       logout() {
+        void navigator.serviceWorker?.getRegistration("/alerts")
+          .then(r => r?.pushManager.getSubscription()).then(s => s?.unsubscribe()).catch(() => {});
         localStorage.removeItem(STORAGE_KEY);
         setToken(null);
         setAccount(null);
@@ -60,12 +55,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
-
-export function useAuth(): AuthState {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error("useAuth must be used within AuthProvider");
-  }
-  return context;
 }

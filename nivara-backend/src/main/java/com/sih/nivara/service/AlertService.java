@@ -58,6 +58,17 @@ public class AlertService {
                 : alertRepository.findByPatientAndStatusOrderByCreatedAtDescIdDesc(patient, status);
     }
 
+    /** A repeated tap while a request is open returns the same alert. */
+    @Transactional
+    public UUID requestHelp(Patient patient) {
+        alertRepository.lockPatient(patient.getId());
+        return findByPatient(patient,AlertStatus.OPEN).stream()
+                .filter(a -> a.getAlertType()==AlertType.HELP_REQUEST).map(Alert::getUuid).findFirst()
+                .orElseGet(() -> alertRepository.save(new Alert(patient,null,AlertType.HELP_REQUEST,
+                        AlertCategory.GENERAL,AlertSeverity.HIGH,"Help requested",
+                        patient.getFullName()+" asked their care team for help.")).getUuid());
+    }
+
     /** Raises an alert for a reminder occurrence the care team should look at. */
     @Transactional
     public Alert raiseForOccurrence(ReminderOccurrence occurrence, EscalationReason reason) {

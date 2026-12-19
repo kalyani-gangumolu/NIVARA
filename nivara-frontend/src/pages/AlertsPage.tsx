@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { usePatientData } from "../api/usePatientData";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AlertsApi } from "../api/endpoints";
-import { usePatients } from "../auth/PatientContext";
+import { usePatients } from "../auth/usePatients";
 import { PatientSelector } from "../components/PatientSelector";
-import type { AlertResponse } from "../types/api";
 
 type Tab = "attention" | "followUp" | "completed";
 
@@ -12,17 +12,8 @@ const SEVERITY_ICON: Record<string, string> = { HIGH: "🔴", MEDIUM: "🟠", LO
 export function AlertsPage() {
   const { selected } = usePatients();
   const navigate = useNavigate();
-  const [alerts, setAlerts] = useState<AlertResponse[]>([]);
   const [tab, setTab] = useState<Tab>("attention");
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    if (!selected) return;
-    setLoading(true);
-    AlertsApi.list(selected.uuid)
-      .then(setAlerts)
-      .finally(() => setLoading(false));
-  }, [selected]);
+  const { data: alerts = [], loading, error } = usePatientData(selected?.uuid, AlertsApi.list);
 
   if (!selected) {
     return (
@@ -61,6 +52,7 @@ export function AlertsPage() {
         </button>
       </div>
 
+      {error && <p role="alert">{error}</p>}
       {loading && <p className="subtitle">Loading…</p>}
 
       {filtered.length === 0 ? (

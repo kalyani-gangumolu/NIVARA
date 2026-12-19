@@ -1,20 +1,15 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
+import { usePatientData } from "../api/usePatientData";
+import { useState, type FormEvent } from "react";
 import { DashboardApi, PatientsApi, RemindersApi } from "../api/endpoints";
-import { useAuth } from "../auth/AuthContext";
-import { usePatients } from "../auth/PatientContext";
+import { useAuth } from "../auth/useAuth";
+import { usePatients } from "../auth/usePatients";
 import { PatientSelector } from "../components/PatientSelector";
-import { StatCard, formatCard } from "../components/StatCard";
+import { formatCard } from "../components/formatCard";
+import { StatCard } from "../components/StatCard";
 import { StatusPill } from "../components/StatusPill";
-import type { DashboardSummaryResponse, ReminderOccurrenceResponse } from "../types/api";
 
-const CATEGORY_ICON: Record<string, string> = {
-  MEDICINE: "💊",
-  HYDRATION: "💧",
-  APPOINTMENT: "📅",
-  MOVEMENT: "🚶",
-  COGNITIVE_ACTIVITY: "🧠",
-  MEAL: "🍽️",
-};
+import { CareIcon } from "../components/CareIcon";
 
 function greetingWord(): string {
   const hour = new Date().getHours();
@@ -65,26 +60,15 @@ function AddFirstPatient() {
   );
 }
 
+const loadWeek = (id: string) => DashboardApi.progress(id, 7);
+const loadDashboard = (id: string) => Promise.all([DashboardApi.summary(id), RemindersApi.dailyCare(id, todayIso())]);
+
 export function OverviewPage() {
   const { account } = useAuth();
   const { selected, patients, loading: patientsLoading } = usePatients();
-  const [summary, setSummary] = useState<DashboardSummaryResponse | null>(null);
-  const [timeline, setTimeline] = useState<ReminderOccurrenceResponse[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { data: [summary, timeline] = [null, []], loading, error } = usePatientData(selected?.uuid, loadDashboard);
 
-  useEffect(() => {
-    if (!selected) return;
-    setLoading(true);
-    setError(null);
-    Promise.all([DashboardApi.summary(selected.uuid), RemindersApi.dailyCare(selected.uuid, todayIso())])
-      .then(([summaryResponse, timelineResponse]) => {
-        setSummary(summaryResponse);
-        setTimeline(timelineResponse);
-      })
-      .catch(() => setError("Could not load today's dashboard."))
-      .finally(() => setLoading(false));
-  }, [selected]);
+  const { data: week, error: weeklyError } = usePatientData(selected?.uuid, loadWeek);
 
   if (!selected) {
     return (
@@ -107,12 +91,13 @@ export function OverviewPage() {
           <h1 className="greeting">
             {greetingWord()}, {account?.fullName?.split(" ")[0] ?? "there"}
           </h1>
-          <PatientSelector />
+          <p className="subtitle">Here’s how {selected.fullName} is doing today.</p>
         </div>
+        {patients.length > 1 && <PatientSelector />}
       </div>
 
+      {error && <p role="alert">{error}</p>}
       {loading && <p className="subtitle">Loading…</p>}
-      {error && <StatusPill status="MISSED" />}
 
       {summary && (
         <>
@@ -126,22 +111,22 @@ export function OverviewPage() {
 
           <div className="stat-grid">
             <StatCard
-              icon="🧠"
+              icon="COGNITIVE_ACTIVITY"
               label="Cognitive Activity"
               {...formatCard(summary.dailyActivity.cognitiveActivity.completed, summary.dailyActivity.cognitiveActivity.total)}
             />
             <StatCard
-              icon="💊"
+              icon="MEDICINE"
               label="Medicine"
               {...formatCard(summary.dailyActivity.medicine.completed, summary.dailyActivity.medicine.total)}
             />
             <StatCard
-              icon="💧"
+              icon="HYDRATION"
               label="Hydration"
               {...formatCard(summary.dailyActivity.hydration.completed, summary.dailyActivity.hydration.total)}
             />
             <StatCard
-              icon="🚶"
+              icon="MOVEMENT"
               label="Movement"
               {...formatCard(summary.dailyActivity.movement.completed, summary.dailyActivity.movement.total)}
             />
@@ -153,7 +138,7 @@ export function OverviewPage() {
               <div className="card">
                 {summary.openAlerts.slice(0, 3).map((alert) => (
                   <p key={alert.uuid} style={{ margin: "0 0 var(--space-2)" }}>
-                    🔴 {alert.title}
+                    <Link to={"/alerts/" + alert.uuid}>{alert.title}</Link>
                   </p>
                 ))}
               </div>
@@ -162,19 +147,21 @@ export function OverviewPage() {
         </>
       )}
 
+      <div className="dashboard-panels">
+      <section className="card">
       <h2 className="section-title">Today's Care Timeline</h2>
       {timeline.length === 0 ? (
         <p className="empty-state">No reminders scheduled for today yet.</p>
       ) : (
         <ol className="timeline">
           {timeline.map((item) => (
-            <li key={item.uuid} className="timeline-item">
+            <li key={item.uuid} className={item.responseStatus === "COMPLETED" ? "timeline-item complete" : "timeline-item"}>
               <span className="timeline-time">
                 {new Date(item.scheduledAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
               </span>
               <div className="card timeline-card">
                 <div className="timeline-title">
-                  <span aria-hidden="true">{CATEGORY_ICON[item.category] ?? "📌"}</span>
+                  <CareIcon category={item.category} />
                   {item.reminderTitle}
                 </div>
                 <StatusPill status={item.responseStatus} />
@@ -183,6 +170,22 @@ export function OverviewPage() {
           ))}
         </ol>
       )}
+        <Link className="more-link" to="/daily-care">Manage daily care →</Link>
+      </section>
+      <section className="card">
+        <h2 className="section-title">Last 7 days</h2>
+        {weeklyError ? <p role="alert">{weeklyError}</p> : week ? <>
+          <p>{week.gamesCompleted} games completed</p>
+          {Object.entries(week.domainAccuracy).map(([domain, value]) =>
+            <div className="week-row" key={domain}>
+              {domain.toLowerCase().replaceAll("_", " ")} <b>{value}%</b>
+              <progress aria-label={domain} max={100} value={value} />
+            </div>)}
+          {!week.gamesCompleted && <p className="subtitle">Accuracy by skill will appear here after a game.</p>}
+        </> : <p>Loading progress…</p>}
+        <Link className="more-link" to="/progress">View progress →</Link>
+      </section>
+      </div>
     </div>
   );
 }

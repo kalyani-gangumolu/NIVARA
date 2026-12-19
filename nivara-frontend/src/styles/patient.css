@@ -1,0 +1,189 @@
+/* Patient workspace and the two role entrances */
+.role-picker {display:grid;grid-template-columns:1fr 1fr;padding:5px;background:#efe6d5;border:1px solid #dfcfb5;border-radius:16px;margin-bottom:25px;gap:4px}
+.role-picker a {display:flex;flex-direction:column;align-items:center;justify-content:center;color:#354536;font-weight:650;line-height:1.15;font-size:1.04rem;text-align:center;gap:6px;min-height:80px;padding:8px 4px;text-decoration:none;border-radius:11px}
+.role-picker [aria-current] {background:var(--forest);color:var(--ivory)}
+.role-picker a:hover:not([aria-current]) {background:#fffaee}
+.device-home:not(.paired) {max-width:32rem}
+.device-home .role-picker {margin:0}
+.device-home.paired {padding-bottom:calc(8rem + env(safe-area-inset-bottom));max-width:42rem}
+.device-home .today-banner {background-color:#1c422e;margin-bottom:1rem}
+.today-banner .settings-link {float:right;background:#183a2d99;color:var(--ivory);border-radius:50%;display:grid;place-items:center;border:1px solid #ffffff70;width:48px;height:48px}
+.today-banner h1 {max-width:calc(100% - 50px)}
+.today-banner p {margin-top:9px;font-size:1.2rem}
+.device-home .activity {gap:10px}
+.device-home .activity h3 {font:700 1.65rem/1.14 "Source Sans 3 Variable",sans-serif}
+.device-home .activity:not(.due) {background:#fbedd2}
+.device-home .activity .device-actions {margin:6px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:8px}
+.device-home .activity .device-actions button {padding:10px;line-height:1.15;min-height:55px}
+.home-grid,.game-grid,.album {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem;margin:1rem 0}
+.device-home .home-grid button,.device-home .game-grid button {display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.17;gap:10px;min-height:clamp(110px,17vh,145px);border:1px solid #d7bd99;color:#262a20;background:linear-gradient(140deg,#fbefda,#f2e0c4);font-weight:700;font-size:clamp(1.14rem,3vw,1.35rem);padding:15px 8px;border-radius:15px;box-shadow:0 2px 4px #56341109}
+.device-home .home-grid button:hover,.device-home .game-grid button:hover {border-color:var(--forest)}
+.device-home .home-grid button:first-child {color:#fffdf5;background:linear-gradient(135deg,#b9522b,#993b1d);border-color:#9f4726}
+.home-grid svg,.game-grid svg {width:38px;height:38px;stroke-width:1.7}
+.game-grid svg {color:var(--forest)}
+.game-grid small {color:#78502d;font-weight:500}
+.device-home .companion {font-size:1.2rem;min-height:60px;color:var(--forest);border-color:#98a88c}
+.patient-nav {z-index:20;position:fixed;left:50%;transform:translateX(-50%);bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:min(100%,42rem);border-radius:20px 20px 0 0;background:#193e2d;box-shadow:0 -4px 16px #2d211414;padding:6px 4px env(safe-area-inset-bottom)}
+.device-home .patient-nav button {display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;padding:8px 0;color:#fffaf0;background:none;border:0;border-radius:0;border-bottom:4px solid transparent;min-height:74px;font-size:clamp(.96rem,3.9vw,1.12rem)}
+.device-home .patient-nav button[aria-current] {color:#ffdd94;border-bottom-color:var(--ochre)}
+.device-home .patient-nav button:focus-visible {outline-offset:-4px;outline-color:#f7ca70}
+.screen-title {display:flex;align-items:center;gap:18px;margin:6px 0 20px;border-bottom:1px solid var(--color-border);padding-bottom:16px}
+.screen-title h1 {font-size:1.95rem;color:var(--forest);margin:0}
+.screen-title button {padding:10px;display:grid;place-items:center}
+.album .card {margin:0;align-content:start;padding:12px;gap:8px}
+.album p,.album time {font-size:1.05rem}
+.album img,.play img {border-radius:10px;display:block;margin:auto}
+.album img {width:100%!important;aspect-ratio:4/3;object-fit:cover!important}
+.play {scroll-margin-top:18px;margin-top:18px}
+.play-body {border:0;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:0;margin:0}
+.play-body h2,.play-body p {margin:0}
+.play-body p:empty {display:none}
+.play-body h3 {font-size:1.6rem}
+.play-body button {width:100%;display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;font-size:1.18rem}
+.play-body button.suggest {background:var(--forest);border:none;color:white;border-radius:12px}
+.play-body .back-games {color:var(--forest);text-decoration:underline;background:transparent;border:0}
+.play-body button.hint,.play-body .clue {background:#f9e8c0;border:1px solid #d8b568;border-radius:12px;padding:14px;color:#513309}
+.play-body .options,.pairs,.sequence {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.options:not(:has(img)) {grid-template-columns:1fr}
+.play-body .game-answer {position:relative;padding:8px;background:#fffbf2;color:#25291e;border:1px solid #cab798;border-radius:12px;font-weight:650;flex-direction:column}
+.play-body .game-answer:not(:has(span)) {padding:12px}
+.play-body .game-answer:hover {background:#edf0dc}
+.play-body .game-answer.guided {outline:4px solid #c78a27;outline-offset:-4px}
+.game-answer span {width:100%}
+.pairs:has(button:nth-child(5)) {grid-template-columns:repeat(4,minmax(0,1fr))}
+.pairs .game-answer {aspect-ratio:1;padding:4px;overflow:hidden}
+.pairs .game-answer[aria-pressed=false] {background:var(--forest);color:#fbe6b6;border:4px double #ecdaba}
+.pairs .game-answer[aria-pressed=false]:hover {background:#34624a}
+.pairs .game-answer[aria-pressed=true] {opacity:1}
+.game-answer img {aspect-ratio:1;width:100%!important;object-fit:contain!important}
+.game-answer.found {opacity:1;background:#e0e7d0;border-color:var(--forest)}
+.game-answer b {position:absolute;right:3px;top:3px;display:grid;place-items:center;color:white;background:var(--forest);width:30px;height:30px;border-radius:50%}
+.tile-photo {position:relative;width:min(100%,20rem);margin:auto}
+.tile-photo img {width:100%!important;object-fit:cover!important;aspect-ratio:4/3}
+.tile-photo>div {position:absolute;inset:0;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr)}
+.play .tile-photo button {min-height:0;background:var(--forest);color:#f8d896;border-radius:6px;padding:0}
+@media(prefers-reduced-motion:no-preference){
+ .pairs .game-answer[aria-pressed=true]:not(.found) img {animation:flip .28s ease-out}
+ @keyframes flip {from{transform:rotateY(85deg)}to{transform:rotateY(0)}}
+}
+@media(max-width:440px){
+ .pairs:has(button:nth-child(5)) {grid-template-columns:repeat(3,minmax(0,1fr))}
+ .device-home .activity .device-actions {grid-template-columns:1fr 1fr}
+ .device-home .activity .device-actions button:first-child {grid-column:1/-1}
+ .home-grid,.game-grid {gap:10px}
+}
+@media(max-width:350px){
+ .album {grid-template-columns:1fr}
+ .device-home .patient-nav button {font-size:.86rem}
+}
+
+.play button {touch-action:manipulation;scroll-margin-block:80px 130px}
+.play button:active:not(:disabled) {box-shadow:inset 0 0 0 4px var(--ochre)}
+.play .game-answer.picked {box-shadow:inset 0 0 0 5px var(--ochre);opacity:1}
+.play .game-notice {position:fixed;bottom:calc(92px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(90vw,35rem);z-index:24;border-radius:14px;background:#163e2c;color:#fffaf1;padding:12px 16px;box-shadow:0 4px 20px #15281d30;text-align:center;font-size:1.1rem;pointer-events:none}
+.play .game-notice button {pointer-events:auto;min-height:44px;margin:6px 4px 0;width:auto}
+.play .game-error {background:#893916}
+.play .game-notice:not(:has(button)) {bottom:auto;top:8px}
+.play .needs-content {flex-wrap:wrap;background:#efe7d6;color:#665438}
+.play .ready-level {background:var(--forest);color:white}
+.play .game-notice:has(button) {pointer-events:auto}
+.play .play-body:disabled .game-notice {display:none}
+
+/* Keep the patient task, instruction and controls together at reading size. */
+.device-home.paired { padding-inline:clamp(14px,3vw,26px); padding-top:18px; }
+.device-home .screen-title { margin:0 0 18px; gap:14px; padding-bottom:12px; }
+.screen-title h1, .device-home .activity :is(h3,p), .play h3 { margin:0; }
+.device-home > p:empty { display:none; }
+.device-home .home-grid button { min-height:clamp(92px,13svh,126px); }
+.device-home .play-body { min-width:0; gap:12px; }
+.play-body h2 { font-size:clamp(1.45rem,5vw,1.85rem); }
+.play-body h3 { font-size:clamp(1.25rem,4vw,1.5rem); line-height:1.3; }
+.play-body button, .play-body select, .album-tabs button {
+  min-width:0; border-radius:14px; background:#fffaf0; border:1px solid #d9c9ad;
+  color:#203e2d; padding:12px; line-height:1.25; font-weight:650;
+}
+.play-body .game-grid { margin:4px 0; gap:12px; }
+.device-home .play .game-grid button {
+  background:#fffaf1; padding:16px; gap:13px; min-height:116px;
+  flex-direction:row; justify-content:flex-start; text-align:left; font-size:1.25rem;
+}
+.device-home .play .game-grid button:hover, .play button.ready-level:hover { background:#f2ecd9; }
+.play .game-grid svg { flex:none; width:50px; height:50px; padding:10px; background:#e5eddc; border-radius:15px; }
+.play .game-grid button:nth-child(3n+2) svg { color:#984222; background:#f7e1d3; }
+.play .game-grid button:nth-child(3n) svg { color:#80500b; background:#faeac2; }
+.play .game-grid small { display:block; margin-top:5px; color:#565346; font-size:1.04rem; line-height:1.25; }
+.play button.back-games { width:fit-content; min-height:44px; padding:4px; text-underline-offset:4px; }
+.play button.ready-level { color:#263e2b; background:#fffbf3; justify-content:flex-start; text-align:left; gap:16px; }
+.ready-level strong { background:#e6efdd; border-radius:9px; padding:8px 11px; flex:none; }
+.round-head, .reveal-controls, .plan-progress { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+.round-head p { font-size:1.05rem; color:#665a49; }
+.round-head .back-games { flex:none; font-size:1.05rem; }
+.play-body .reveal-controls { flex-wrap:wrap; }
+.reveal-controls button { flex:1 1 8rem; }
+.play .tile-photo>div { grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr); }
+.play .tile-photo img { aspect-ratio:1; max-height:none!important; }
+.play .tile-photo { width:min(100%,17rem); }
+.play .pairs { width:min(100%,38svh); margin:auto; gap:8px; }
+.play .pairs:is(.board-8,.board-12) { grid-template-columns:repeat(4,minmax(0,1fr)); width:min(100%,54svh); }
+.play .pairs .game-answer { min-height:0; min-width:0; padding:2px; }
+.play .pairs .game-answer span[hidden] { display:none; }
+.play .pairs .game-answer span { min-width:0; }
+.play-body .options:not(:has(img)) { grid-template-columns:1fr; }
+.play-body .options:not(:has(span)) button { align-items:flex-start; text-align:left; padding-inline:20px; }
+.play .sequence, .play .options:has(img) { grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr)); }
+.play .sequence img,.play .options img { max-height:9rem!important; }
+.mood-list, .album-tabs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.album-tabs { grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; }
+.device-home .album-tabs button { padding:10px 2px; font-size:1.05rem; min-height:48px; }
+.album-tabs button[aria-pressed=true] { background:var(--forest); color:white; }
+.device-home .album .card { margin:0; padding:12px; gap:7px; align-content:start; }
+.album .card :is(h3,p) { margin:0; line-height:1.25; }
+.album .card img { width:100%!important; aspect-ratio:1; object-fit:cover!important; }
+.album .card p, .album time { font-size:1.08rem; }
+.plan-progress { margin-bottom:18px; }
+.plan-progress progress { width:40%; margin:0; }
+.device-home .schedule { border:1px solid #d9c9ad; border-radius:18px; overflow:hidden; }
+.device-home .schedule .card.activity {
+  background:#fffbf3; box-shadow:none; border:0; margin:0; border-radius:0; gap:6px; padding:16px 20px;
+}
+.device-home .schedule .activity + .activity { border-top:1px solid #e2d6bf; }
+.device-home .schedule .activity.finished { background:#edf3e5; }
+.device-home .schedule .activity.due { background:#fae9c7; }
+.schedule .activity p { font-size:1.03rem; }
+.device-home .schedule .activity h3 { font-size:1.35rem; }
+@media (max-width:38rem) {
+  .play .game-grid { grid-template-columns:1fr; gap:9px; }
+  .device-home .play .game-grid button { min-height:80px; padding:12px 14px; }
+  .device-home .album .card { padding:9px; }
+  .album { gap:9px; }
+}
+@media (max-width:22rem) {
+  .album, .mood-list { grid-template-columns:1fr; }
+  .album-tabs,.play .pairs:is(.board-8,.board-12) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+
+
+
+
+
+
+.device-home .patient-nav button {font-size:clamp(.82rem,3.6vw,1.05rem)}
+.plan-period h2 {margin:20px 0 10px;font-size:1.45rem;color:var(--forest)}
+.schedule > * + * {border-top:1px solid #e2d6bf}
+.plan-row {display:flex;align-items:center;gap:10px;padding:12px 14px;background:#fffbf3}
+.plan-row.checked {background:#edf3e5}
+.device-home .plan-row label {display:flex;align-items:center;gap:12px;flex:1;cursor:pointer;min-height:48px;line-height:1.22;font-size:1.2rem;font-weight:650}
+.device-home .plan-row input[type=checkbox] {margin:0;width:26px;height:26px;min-height:0;flex:none;accent-color:var(--forest);cursor:pointer}
+.plan-row time {display:block;font-size:1rem;color:#52604d;margin-bottom:4px}
+.device-home .plan-row button {display:flex;align-items:center;gap:6px;background:var(--forest);color:white;border:none;font-size:1rem;padding:12px;border-radius:12px;min-height:48px}
+.scene-tray,.scene-choices {display:grid;gap:10px}
+.scene-tray {display:flex;justify-content:center;background:#eee3ce;border-radius:16px;padding:10px}
+.scene-tray span {display:grid;place-items:center;width:60px;height:54px;background:#fffaf0;border:2px dashed #ab9776;border-radius:12px;font-size:2rem}
+.scene-choices {grid-template-columns:repeat(2,minmax(0,1fr))}
+.play .scene-choices button {position:relative;flex-direction:column;gap:4px;padding:10px;min-height:88px;font-size:1.1rem}
+.scene-choices button span {font-size:2.15rem}
+.play .scene-choices button[aria-pressed=true] {background:#dfedda;border:2px solid var(--forest);opacity:1}
+.scene-choices svg {position:absolute;right:6px;top:6px}
+.scene-choices .guided {outline:4px solid #c98c28;outline-offset:-4px}
+@media(min-width:32rem){.scene-choices:has(button:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:24rem){.plan-row button svg{display:none}.device-home .patient-nav button{font-size:.78rem}}

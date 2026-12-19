@@ -1,40 +1,43 @@
+import { Brand } from "./Brand";
+import { House, ChartNoAxesColumnIncreasing, CalendarCheck, Bell, UserRound, MessagesSquare, LogOut } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import { SyncBadge } from "./SyncBadge";
-import { useAuth } from "../auth/AuthContext";
+import { useAuth } from "../auth/useAuth";
 
 const NAV_ITEMS = [
-  { to: "/overview", icon: "🏠", label: "Overview" },
-  { to: "/progress", icon: "📊", label: "Progress" },
-  { to: "/daily-care", icon: "🧭", label: "Daily Care" },
-  { to: "/alerts", icon: "🔔", label: "Alerts" },
-  { to: "/patient", icon: "👤", label: "Patient" },
-  { to: "/assistant", icon: "💬", label: "Assistant" },
+  { to: "/overview", icon: House, label: "Overview" },
+  { to: "/progress", icon: ChartNoAxesColumnIncreasing, label: "Progress" },
+  { to: "/daily-care", icon: CalendarCheck, label: "Daily Care" },
+  { to: "/alerts", icon: Bell, label: "Alerts" },
+  { to: "/patient", icon: UserRound, label: "Patient" },
+  { to: "/assistant", icon: MessagesSquare, label: "Assistant" },
 ];
 
 function navLinkClass({ isActive }: { isActive: boolean }) {
   return `nav-item${isActive ? " active" : ""}`;
 }
 
-/** Bottom tab bar on mobile/tablet (Module 15); becomes a compact top bar at desktop widths. */
 export function AppNav() {
   const { account, logout } = useAuth();
 
   return (
     <>
       <header className="top-bar">
-        <strong>NIVARA</strong>
+        <Brand />
         <nav aria-label="Main">
           {NAV_ITEMS.map((item) => (
             <NavLink key={item.to} to={item.to} className={navLinkClass}>
-              <span aria-hidden="true">{item.icon}</span> {item.label}
+              <span aria-hidden="true"><item.icon size={22} /></span> {item.label}
             </NavLink>
           ))}
         </nav>
-        <div className="btn-row" style={{ alignItems: "center" }}>
+        <div className="account-dock">
+          <strong>{account?.fullName}</strong>
+          <span>Caregiver</span>
           <SyncBadge />
           {account && (
             <button type="button" className="btn" onClick={logout}>
-              Log out
+              <LogOut size={18} /> Log out
             </button>
           )}
         </div>
@@ -44,7 +47,7 @@ export function AppNav() {
         {NAV_ITEMS.map((item) => (
           <NavLink key={item.to} to={item.to} className={navLinkClass}>
             <span className="nav-icon" aria-hidden="true">
-              {item.icon}
+              <item.icon size={22} />
             </span>
             {item.label}
           </NavLink>

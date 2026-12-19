@@ -1,3 +1,4 @@
+import { usePatient } from "../pages/usePatient";
 import type { RecorderState } from "../hooks/useRecorder";
 
 interface Props {
@@ -14,19 +15,19 @@ interface Props {
  * The microphone control: one tap to start, one tap to stop and send for transcription, or cancel
  * to throw the recording away. Always icon + text, never colour alone.
  */
-export function MicButton({ state, secondsLeft, maxSeconds, disabled, onStart, onStop, onCancel }: Props) {
+export function MicButton({ state, disabled, onStart, onStop, onCancel }: Props) {
+  const {t}=usePatient();
   if (state === "recording") {
-    const elapsed = maxSeconds - secondsLeft;
     return (
       <div className="btn-row" style={{ alignItems: "center" }}>
-        <button type="button" className="btn btn-danger" onClick={onStop} aria-label="Stop recording and transcribe">
-          <span aria-hidden="true">⏹</span> Stop ({secondsLeft}s left)
+        <button type="button" className="btn btn-danger" onClick={onStop} aria-label={t("Stop")}>
+          <span aria-hidden="true">⏹</span> {t("Stop")}
         </button>
         <button type="button" className="btn" onClick={onCancel}>
-          Cancel
+          {t("Cancel")}
         </button>
         <span className="status-pill danger" role="status" aria-live="polite">
-          <span aria-hidden="true">●</span> Recording {elapsed}s
+          <span aria-hidden="true">●</span> {t("Recordings")}
         </span>
       </div>
     );
@@ -37,9 +38,9 @@ export function MicButton({ state, secondsLeft, maxSeconds, disabled, onStart, o
       className="btn"
       onClick={onStart}
       disabled={disabled || state === "requesting"}
-      aria-label="Record a voice message"
+      aria-label={t("Tap to speak")}
     >
-      <span aria-hidden="true">🎤</span> {state === "requesting" ? "Allow the microphone…" : "Speak"}
+      <span aria-hidden="true">🎤</span> {t(state === "requesting" ? "Loading…" : "Tap to speak")}
     </button>
   );
 }

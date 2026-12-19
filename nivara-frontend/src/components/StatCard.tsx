@@ -1,3 +1,4 @@
+import { CareIcon } from "./CareIcon";
 interface StatCardProps {
   icon: string;
   label: string;
@@ -10,7 +11,7 @@ export function StatCard({ icon, label, value, done }: StatCardProps) {
   return (
     <div className="stat-card">
       <span className="stat-icon" aria-hidden="true">
-        {icon}
+        <CareIcon category={icon} />
       </span>
       <span className="stat-label">{label}</span>
       <span className="stat-value">
@@ -19,11 +20,4 @@ export function StatCard({ icon, label, value, done }: StatCardProps) {
       </span>
     </div>
   );
-}
-
-export function formatCard(completed: number, total: number): { value: string; done: boolean } {
-  if (total === 0) {
-    return { value: "No reminders set", done: false };
-  }
-  return { value: `${completed} / ${total}`, done: completed === total };
 }

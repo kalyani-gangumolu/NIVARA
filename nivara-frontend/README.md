@@ -1,11 +1,10 @@
-# NIVARA — Caregiver Frontend
+# NIVARA caregiver and patient web app
 
-The caregiver-facing dashboard and Daily Assistance app for NIVARA, built against
-[`nivara-backend`](../nivara-backend). Covers **Person 5**'s scope: the caregiver dashboard,
-cognitive progress analytics, reminders (Daily Assistance) and the alert center.
-
-This app is standalone today — it owns its own routing and auth — and is meant to be folded into
-the shared shell Person 6 builds for the rest of the team's modules.
+Caregivers manage patients and paired devices. Patients use a separate browser session
+at /me for reminders and the assistant. The device secret persists in local storage until
+sign-out or revocation is detected. Use a dedicated browser profile on a trusted device.
+See the [demo](../DEMO.md), [backlog](../TASKS.md) and [backend setup](../README.md)
+for migrations V6–V12, embedded PostgreSQL tests and optional OpenRouter and Sarvam settings.
 
 ---
 
@@ -23,7 +22,7 @@ the shared shell Person 6 builds for the rest of the team's modules.
 ```bash
 cd nivara-frontend
 cp .env.example .env.local   # points VITE_API_BASE_URL at the backend
-npm install
+npm ci
 npm run dev
 ```
 
@@ -31,6 +30,7 @@ The backend must be running separately (`cd ../nivara-backend && ./mvnw spring-b
 its README for setup. By default the app talks to `http://localhost:8080`.
 
 ```bash
+npm test          # browser support checks
 npm run build     # type-checks (tsc -b) then builds to dist/
 npm run preview   # serves the production build locally
 npm run lint       # oxlint
@@ -56,7 +56,9 @@ src/
 | `/progress` | Cognitive performance, trends, recent activities |
 | `/daily-care` | Daily Assistance: reminders + today's summary + care rhythm |
 | `/alerts`, `/alerts/:uuid` | Alert center and alert detail |
-| `/patient` | Patient status and care team |
+| `/patient` | Patient profiles, memory book, team, push and device controls |
+| `/assistant` | Caregiver conversations and optional voice |
+| `/me` | Patient pairing, reminders, games, recommendations, push and assistant |
 
 ## Design
 

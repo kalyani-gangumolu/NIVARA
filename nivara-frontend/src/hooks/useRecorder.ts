@@ -1,3 +1,4 @@
+import { microphoneProblem } from "../browserSupport";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /** A finished recording, ready to upload. */
@@ -23,21 +24,6 @@ function extensionFor(mimeType: string): string {
   if (mimeType.startsWith("audio/mp4")) return "m4a";
   if (mimeType.startsWith("audio/ogg")) return "ogg";
   return "webm";
-}
-
-/** A plain-language reason recording could not start. */
-function describe(error: unknown): string {
-  const name = error instanceof DOMException ? error.name : "";
-  if (name === "NotAllowedError" || name === "SecurityError") {
-    return "Microphone permission was denied. Allow the microphone in your browser settings, or type instead.";
-  }
-  if (name === "NotFoundError" || name === "OverconstrainedError") {
-    return "No microphone was found on this device. You can type instead.";
-  }
-  if (name === "NotReadableError") {
-    return "The microphone is in use by another app. Close it and try again.";
-  }
-  return "Recording could not start. You can type instead.";
 }
 
 /**
@@ -88,16 +74,21 @@ export function useRecorder(maxSeconds: number, onRecorded: (recording: Recordin
       setError("Voice recording needs a secure (https) connection and a browser that supports it. You can type instead.");
       return;
     }
+    cancelledRef.current = false;
     setState("requesting");
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch (e) {
       setState("idle");
-      setError(describe(e));
+      setError(microphoneProblem(e));
       return;
     }
 
+    if (cancelledRef.current) {
+      stream.getTracks().forEach(track => track.stop());
+      return;
+    }
     const mimeType = pickMimeType();
     let recorder: MediaRecorder;
     try {
@@ -105,7 +96,7 @@ export function useRecorder(maxSeconds: number, onRecorded: (recording: Recordin
     } catch (e) {
       stream.getTracks().forEach((track) => track.stop());
       setState("idle");
-      setError(describe(e));
+      setError(microphoneProblem(e));
       return;
     }
 

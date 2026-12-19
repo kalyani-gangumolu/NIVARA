@@ -109,6 +109,7 @@ public class GameResultService {
     @Transactional
     public Recording record(Patient patient, GameResultCreateRequest request) {
         if (request.uuid() != null) {
+            gameResultRepository.lockAttempt(request.uuid().getMostSignificantBits() ^ request.uuid().getLeastSignificantBits());
             Optional<GameResult> stored = gameResultRepository.findByUuid(request.uuid());
             if (stored.isPresent()) {
                 if (!stored.get().getPatient().getUuid().equals(patient.getUuid())) {

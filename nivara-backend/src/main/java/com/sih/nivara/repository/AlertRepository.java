@@ -20,6 +20,9 @@ public interface AlertRepository extends JpaRepository<Alert, Long> {
     @EntityGraph(attributePaths = {"patient", "reminderOccurrence", "resolvedByUser"})
     Optional<Alert> findByUuid(UUID uuid);
 
+    @org.springframework.data.jpa.repository.Query(value = "select id from patients where id = :patientId for update", nativeQuery = true)
+    Long lockPatient(@org.springframework.data.repository.query.Param("patientId") Long patientId);
+
     /** One patient's alerts, newest first. Follows index ix_alerts_patient_created. */
     @EntityGraph(attributePaths = {"patient", "reminderOccurrence", "resolvedByUser"})
     List<Alert> findByPatientOrderByCreatedAtDescIdDesc(Patient patient);

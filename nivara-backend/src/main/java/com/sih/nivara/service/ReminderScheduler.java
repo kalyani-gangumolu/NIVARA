@@ -17,8 +17,7 @@ import java.time.Instant;
  *
  * <p>Each patient and each occurrence is handled in its own transaction, so one failure, such as
  * a caregiver answering at the same moment (an optimistic-lock conflict), only skips that item
- * until the next run. Runs in a single application instance; several instances would each nudge,
- * which the optimistic lock keeps consistent but would do redundant work.
+ * until the next run. A PostgreSQL advisory lock allows one active batch across replicas.
  *
  * <p>Set nivara.reminders.scheduler.enabled=false to switch it off, for example in tests.
  */
@@ -29,13 +28,31 @@ public class ReminderScheduler {
     private static final Logger log = LoggerFactory.getLogger(ReminderScheduler.class);
 
     private final ReminderService reminderService;
+    private final javax.sql.DataSource dataSource;
 
-    public ReminderScheduler(ReminderService reminderService) {
+    public ReminderScheduler(ReminderService reminderService, javax.sql.DataSource dataSource) {
+        this.dataSource = dataSource;
         this.reminderService = reminderService;
     }
 
     @Scheduled(initialDelayString = "PT30S", fixedDelayString = "${nivara.reminders.scheduler.delay:PT1M}")
     public void run() {
+        // Keep the same connection for the full job. Per-occurrence service transactions
+        // are independent, so a failed occurrence cannot roll back the rest of the batch.
+        try (var connection = dataSource.getConnection()) {
+            connection.setAutoCommit(false);
+            try (var statement = connection.createStatement();
+                 var lock = statement.executeQuery("select pg_try_advisory_xact_lock(81734, 1)")) {
+                if (lock.next() && lock.getBoolean(1)) runBatch();
+            } finally {
+                connection.rollback();
+            }
+        } catch (java.sql.SQLException e) {
+            log.warn("Could not acquire the reminder scheduler lock", e);
+        }
+    }
+
+    private void runBatch() {
         Instant now = Instant.now();
 
         for (Patient patient : reminderService.patientsWithLiveReminders()) {
